@@ -101,6 +101,20 @@ that number is 0 by definition: every frame is shown exactly as it was drawn.
   limit the warp is capped at roughly 0.8 degrees per frame in third person at this frame rate, so on fast
   turns the gain is smaller: about 4 to 5 ms at 171 deg/s. A trace at the default limit has not been run yet.
 
+## v0.7.0-fw3 fixes (VODKA v0.7.0)
+
+Build 3 of `vodka-fw.exe` on VODKA v0.7.0 (`ad61e45`) adds three fixes for Frame Warp + frame generation:
+
+- **`LARP_FRAME_WARP_ORBIT`** — set to `0` so in third person the warp only turns the picture. Nothing is
+  uncovered beside the character any more, which is where NVIDIA's runtime left old pixels behind a dotted
+  fade. Set to `1` to restore VODKA's default behaviour.
+- **Distortion field for DLSS frame generation** — corrects the warped frame so frame generation does not
+  build its interpolated frames from shifted geometry.
+- **Mirrored margin for screen edges** — fills the thin strip the warp uncovers at the edge of the screen
+  with a mirrored copy instead of leaving it black or stale.
+
+Install: `irm https://raw.githubusercontent.com/tomk134/vodka-fw/main/install.ps1 | iex`
+
 ## The warp limit and ghosting
 
 `LARP_FRAME_WARP_MAX_DEG` (default 1.9) is scaled down by camera type and frame time. At about 36 fps in
@@ -111,8 +125,9 @@ third person the default works out to roughly 0.8 degrees per frame.
 - **Back at the default:** felt better overall, with much less ghosting.
 
 The ghosting comes from the warp uncovering background behind the character that was never drawn, and frame
-generation then building extra frames from that. NVIDIA says Frame Warp and Frame Generation are not
-compatible, so treat the combination as an experiment.
+generation then building extra frames from that. The v0.7.0-fw3 orbit fix (`LARP_FRAME_WARP_ORBIT=0`)
+eliminates this by preventing the warp from uncovering those pixels in the first place. NVIDIA says Frame Warp
+and Frame Generation are not compatible, so treat the combination as an experiment.
 
 ## For developers: interface header
 
