@@ -3,15 +3,16 @@
 How to turn on the experimental NVIDIA Reflex 2 Frame Warp that VODKA v0.6.0 has built in, and what it
 measured on one PC. This is a setup guide and test notes, not a mod: nothing here changes VODKA.
 
-The required DLLs are bundled in `dlls/`. Run the unpack script to get them:
+You need one NVIDIA file, `nvngx_latewarp.dll`. The quickest way is straight from Steam in a few seconds,
+without installing THE FINALS: see [Get the DLL from Steam](#get-the-dll-from-steam-without-installing-the-finals).
+
+A copy is also bundled in `dlls/`. Run the unpack script to get it:
 
 ```
 python tools/unpack.py .
 ```
 
 That drops `nvngx_latewarp.dll` and `sl.latewarp.dll` into the current folder. Copy them into VODKA's `dlss` folder.
-
-> **lwk ill share it with you through discord or fluxer so u guys dont have to install the finals just to get the files lol — tom.gks (tomgks#1371)**
 
 ## Tested on
 
@@ -23,8 +24,8 @@ That drops `nvngx_latewarp.dll` and `sl.latewarp.dll` into the current folder. C
 
 ## Setup
 
-1. **Unpack the DLLs** — run `python tools/unpack.py .` from the repo root. This decodes the bundled files
-   in `dlls/` and gives you `nvngx_latewarp.dll` and `sl.latewarp.dll`.
+1. **Get `nvngx_latewarp.dll`** — from Steam without installing the game ([below](#get-the-dll-from-steam-without-installing-the-finals)), from your own
+   THE FINALS install, or by running `python tools/unpack.py .` for the bundled copy.
 2. **Check the file** before using it:
    ```powershell
    Get-FileHash nvngx_latewarp.dll
@@ -42,6 +43,35 @@ That drops `nvngx_latewarp.dll` and `sl.latewarp.dll` into the current folder. C
    ```powershell
    $env:LARP_FRAME_WARP_WITH_FG = '1'
    ```
+
+## Get the DLL from Steam without installing THE FINALS
+
+`nvngx_latewarp.dll` (under 1 MB, signed by NVIDIA) ships with THE FINALS, Steam app 2073850.
+[DepotDownloader](https://github.com/SteamRE/DepotDownloader) can pull just that one file from Steam's servers
+instead of the roughly 48 GB game. THE FINALS has to be in your Steam library (it is free: add it from its store
+page), but it does not need to be installed.
+
+1. Install DepotDownloader once, then open a **new** PowerShell window so it is found:
+   ```powershell
+   winget install SteamRE.DepotDownloader
+   ```
+2. In an empty folder, download only that file:
+   ```powershell
+   'regex:(?i)(^|/)nvngx_latewarp\.dll$' | Set-Content latewarp-file.txt
+   DepotDownloader -app 2073850 -qr -filelist latewarp-file.txt -dir finals-reflex2
+   ```
+   A QR code appears: scan it with the Steam mobile app and approve the sign-in, so no password is typed. If it
+   will not scan (it needs dark on light), replace `-qr` with `-username <your Steam name>` and DepotDownloader
+   asks for the password and Steam Guard code itself.
+3. Find the file, then copy it into VODKA's `dlss` folder:
+   ```powershell
+   Get-ChildItem finals-reflex2 -Recurse -Filter nvngx_latewarp.dll | Select-Object -ExpandProperty FullName
+   ```
+4. Check it as in step 2 of Setup. A newer THE FINALS update may ship a newer version with another hash.
+
+The filter and the command are the ones
+[chasmlol/reflex2-framewarp-reshade](https://github.com/chasmlol/reflex2-framewarp-reshade) uses; its
+`scripts/get-frame-warp-file.cmd` does the same in a console set up for the QR code.
 
 ## How to tell it is working
 
@@ -153,7 +183,7 @@ functions that set the parameters in the right order.
   header; the values are the ones VODKA v0.6.0 uses, which is what the measurements above ran on.
 
 You still need `nvngx_latewarp.dll` yourself. It ships with THE FINALS. It is not in the NVIDIA driver or in
-the public NGX/DLSS SDK; those only give you NGX itself. If you can't source it, DM on Discord (see top of page).
+the public NGX/DLSS SDK; those only give you NGX itself. [Get it from Steam](#get-the-dll-from-steam-without-installing-the-finals) without installing the game.
 
 ## Notes
 
