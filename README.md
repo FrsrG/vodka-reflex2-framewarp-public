@@ -101,9 +101,9 @@ that number is 0 by definition: every frame is shown exactly as it was drawn.
   limit the warp is capped at roughly 0.8 degrees per frame in third person at this frame rate, so on fast
   turns the gain is smaller: about 4 to 5 ms at 171 deg/s. A trace at the default limit has not been run yet.
 
-## v0.7.0-fw3 fixes (VODKA v0.7.0)
+## v0.7.0-fw4 fixes (VODKA v0.7.0)
 
-Build 3 of `vodka-fw.exe` on VODKA v0.7.0 (`ad61e45`) adds three fixes for Frame Warp + frame generation:
+Build 4 of `vodka-fw.exe` on VODKA v0.7.0 (`ad61e45`) has four fixes for Frame Warp + frame generation:
 
 - **`LARP_FRAME_WARP_ORBIT`** — set to `0` so in third person the warp only turns the picture. Nothing is
   uncovered beside the character any more, which is where NVIDIA's runtime left old pixels behind a dotted
@@ -112,6 +112,15 @@ Build 3 of `vodka-fw.exe` on VODKA v0.7.0 (`ad61e45`) adds three fixes for Frame
   build its interpolated frames from shifted geometry.
 - **Mirrored margin for screen edges** — fills the thin strip the warp uncovers at the edge of the screen
   with a mirrored copy instead of leaving it black or stale.
+- **`LARP_FRAME_WARP_PITCH`** (new in build 4) — set to `0` so the warp makes no up/down turn predicted from
+  the stick. A stick pushed sideways is never quite level, and VODKA's warp treated that small up/down part as
+  a real camera tilt. The game's camera does not follow it, so the whole picture got pushed up or down and a
+  band at the top or bottom of the screen had nothing to show (in a recording: the top 20 to 25 pixels in
+  about 16% of frames while the scene was not tilting). This was the smearing and warping along the top and
+  bottom edges. Left/right turning is warped as before and the mouse is not affected. Set to `1` to restore
+  VODKA's default behaviour.
+
+The installer's `play.cmd` sets both `LARP_FRAME_WARP_ORBIT=0` and `LARP_FRAME_WARP_PITCH=0`.
 
 Install: `irm https://raw.githubusercontent.com/tomk134/vodka-fw/main/install.ps1 | iex`
 
@@ -125,7 +134,7 @@ third person the default works out to roughly 0.8 degrees per frame.
 - **Back at the default:** felt better overall, with much less ghosting.
 
 The ghosting comes from the warp uncovering background behind the character that was never drawn, and frame
-generation then building extra frames from that. The v0.7.0-fw3 orbit fix (`LARP_FRAME_WARP_ORBIT=0`)
+generation then building extra frames from that. The orbit fix (`LARP_FRAME_WARP_ORBIT=0`)
 eliminates this by preventing the warp from uncovering those pixels in the first place. NVIDIA says Frame Warp
 and Frame Generation are not compatible, so treat the combination as an experiment.
 
