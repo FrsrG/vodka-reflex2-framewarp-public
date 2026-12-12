@@ -62,6 +62,47 @@ not input, so driving without touching the right stick shows almost no warped fr
 
 So it does follow a controller, and at this frame rate it makes up roughly a fifth of each frame's turn.
 
+## Benchmarks: Frame Warp on vs off
+
+**Read this first: it is not a controlled A/B.** The numbers come from normal play sessions on the same PC and
+settings (1440p, DLSS Quality + Ray Reconstruction, 4x frame generation), taken from VODKA's own log. The "off"
+session is on an older VODKA version and is much longer; the "on" sessions are the first minutes after a launch,
+when the game is still streaming and building pipelines. Treat differences of a few fps as noise.
+
+"Base fps" is the game's own frame rate before frame generation (shown fps is about 4x that).
+
+| | Frame Warp off | Frame Warp on (default limit) | Frame Warp on (limit 4.4) |
+|---|---|---|---|
+| VODKA version | v0.5.2 | v0.6.0 | v0.6.0 |
+| Time in the world | 90.7 min | 1.8 min | 2.8 min |
+| Base fps, median | 37.6 | 33.4 | 29.0 |
+| Base fps, 5% low | 31.0 | 31.1 | 24.9 |
+| Scene load, median draws/frame | 6,257 | 8,347 | 7,767 |
+| Frame time, median | 26.4 ms | 29.4 ms | 34.5 ms |
+| Frame time, 95th percentile | 29.2 ms | 35.1 ms | 41.1 ms |
+| Frame time, 99th percentile | 31.0 ms | 38.5 ms | 46.0 ms |
+| GPU cost of the warp itself | - | 0.07 ms | 0.07 ms |
+
+The "on" sessions were in heavier scenes, so here is base fps at the same scene load:
+
+| Draws per frame | Off (v0.5.2) | On, default limit (v0.6.0) | On, limit 4.4 (v0.6.0) |
+|---|---|---|---|
+| 6,000-8,000 | 36.7 (386 samples) | 34.9 (8 samples) | 29.4 (14 samples) |
+| 8,000-10,000 | 34.0 (160 samples) | 32.9 (11 samples) | 27.0 (6 samples) |
+
+Each sample is a 5-second average from the log.
+
+**What this does and does not show**
+
+- The warp itself costs about 0.07 ms of GPU time per frame, about 0.3% of a 27 ms frame. That is measured
+  directly and is the only number here that belongs to Frame Warp alone.
+- At the same scene load, the default-limit session was 1 to 2 fps below the long "off" session. With 8 and 11
+  samples, a different VODKA version and a fresh launch, that is inside the noise.
+- The limit-4.4 session was the slowest, but it was also the first minutes after updating VODKA, with
+  pipelines still being rebuilt. The log cannot separate that from the warp.
+- Input latency was not measured end to end; that needs a sensor on the screen. What the log does give is in
+  "What it measured" above: the warp made up about 11 ms of stick input on turning frames.
+
 ## The warp limit and ghosting
 
 `LARP_FRAME_WARP_MAX_DEG` (default 1.9) is scaled down by camera type and frame time. At about 36 fps in
