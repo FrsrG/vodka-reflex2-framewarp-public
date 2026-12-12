@@ -55,8 +55,9 @@ page), but it does not need to be installed.
    ```powershell
    winget install SteamRE.DepotDownloader
    ```
-2. In an empty folder, download only that file:
+2. Make an empty folder and download only that file into it:
    ```powershell
+   mkdir C:\reflex2-dll; cd C:\reflex2-dll
    'regex:(?i)(^|/)nvngx_latewarp\.dll$' | Set-Content latewarp-file.txt
    DepotDownloader -app 2073850 -qr -filelist latewarp-file.txt -dir finals-reflex2
    ```
