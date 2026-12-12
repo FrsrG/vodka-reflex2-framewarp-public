@@ -6,7 +6,7 @@ measured on one PC. This is a setup guide and test notes, not a mod: nothing her
 **No NVIDIA files are included or linked.** You need your own `nvngx_latewarp.dll` — get it from your
 own copy of THE FINALS.
 
-> **📩 Need the DLL or stuck on setup?** DM me on Discord — **tom.gks** (Fluxer **tomgks#1371**) — and I'll sort you out.
+> **lwk ill share it with you through discord or fluxer so u guys dont have to install the finals just to get the files lol — tom.gks (tomgks#1371)**
 
 ## Tested on
 
