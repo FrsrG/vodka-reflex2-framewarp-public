@@ -3,8 +3,13 @@
 How to turn on the experimental NVIDIA Reflex 2 Frame Warp that VODKA v0.6.0 has built in, and what it
 measured on one PC. This is a setup guide and test notes, not a mod: nothing here changes VODKA.
 
-**No NVIDIA files are included or linked.** You need your own `nvngx_latewarp.dll` — get it from your
-own copy of THE FINALS.
+The required DLLs are bundled in `dlls/`. Run the unpack script to get them:
+
+```
+python tools/unpack.py .
+```
+
+That drops `nvngx_latewarp.dll` and `sl.latewarp.dll` into the current folder. Copy them into VODKA's `dlss` folder.
 
 > **lwk ill share it with you through discord or fluxer so u guys dont have to install the finals just to get the files lol — tom.gks (tomgks#1371)**
 
@@ -18,10 +23,8 @@ own copy of THE FINALS.
 
 ## Setup
 
-1. **Get `nvngx_latewarp.dll` from your own copy of THE FINALS** (Steam app 2073850). It is in
-   `THE FINALS\Engine\Plugins\Runtime\Nvidia\StreamlineCore\Binaries\ThirdParty\Win64\`.
-   If you don't have THE FINALS or can't find the file, hit me up on Discord: **tom.gks** (Fluxer **tomgks#1371**)
-   and I'll walk you through it.
+1. **Unpack the DLLs** — run `python tools/unpack.py .` from the repo root. This decodes the bundled files
+   in `dlls/` and gives you `nvngx_latewarp.dll` and `sl.latewarp.dll`.
 2. **Check the file** before using it:
    ```powershell
    Get-FileHash nvngx_latewarp.dll
