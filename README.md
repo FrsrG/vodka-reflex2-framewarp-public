@@ -62,46 +62,38 @@ not input, so driving without touching the right stick shows almost no warped fr
 
 So it does follow a controller, and at this frame rate it makes up roughly a fifth of each frame's turn.
 
-## Benchmarks: Frame Warp on vs off
+## Camera response: Frame Warp on vs off
 
-**Read this first: it is not a controlled A/B.** The numbers come from normal play sessions on the same PC and
-settings (1440p, DLSS Quality + Ray Reconstruction, 4x frame generation), taken from VODKA's own log. The "off"
-session is on an older VODKA version and is much longer; the "on" sessions are the first minutes after a launch,
-when the game is still streaming and building pipelines. Treat differences of a few fps as noise.
+What Frame Warp changes is how soon a camera turn shows up on screen, so that is what is measured here.
 
-"Base fps" is the game's own frame rate before frame generation (shown fps is about 4x that).
+**How it is measured.** With `LARP_FRAME_WARP_TRACE=1` VODKA logs, for every frame, how far the game's camera
+turned and how far the warp moved the picture on top of that. Dividing the warp's angle by the camera's turn
+speed gives how many milliseconds sooner the turn appears than it would without the warp. With Frame Warp off
+that number is 0 by definition: every frame is shown exactly as it was drawn.
 
-| | Frame Warp off | Frame Warp on (default limit) | Frame Warp on (limit 4.4) |
-|---|---|---|---|
-| VODKA version | v0.5.2 | v0.6.0 | v0.6.0 |
-| Time in the world | 90.7 min | 1.8 min | 2.8 min |
-| Base fps, median | 37.6 | 33.4 | 29.0 |
-| Base fps, 5% low | 31.0 | 31.1 | 24.9 |
-| Scene load, median draws/frame | 6,257 | 8,347 | 7,767 |
-| Frame time, median | 26.4 ms | 29.4 ms | 34.5 ms |
-| Frame time, 95th percentile | 29.2 ms | 35.1 ms | 41.1 ms |
-| Frame time, 99th percentile | 31.0 ms | 38.5 ms | 46.0 ms |
-| GPU cost of the warp itself | - | 0.07 ms | 0.07 ms |
+60 seconds of fast right-stick turns on foot, third person, 4x frame generation, warp limit raised to 4.4:
 
-The "on" sessions were in heavier scenes, so here is base fps at the same scene load:
-
-| Draws per frame | Off (v0.5.2) | On, default limit (v0.6.0) | On, limit 4.4 (v0.6.0) |
-|---|---|---|---|
-| 6,000-8,000 | 36.7 (386 samples) | 34.9 (8 samples) | 29.4 (14 samples) |
-| 8,000-10,000 | 34.0 (160 samples) | 32.9 (11 samples) | 27.0 (6 samples) |
-
-Each sample is a 5-second average from the log.
+| | Frame Warp off | Frame Warp on |
+|---|---|---|
+| Camera turn speed in the test | about 171 deg/s | about 171 deg/s |
+| Frame time (base) | 26.7 ms | 26.7 ms |
+| Picture moved by the warp, per frame | 0 deg | 1.0 deg median, 1.5 deg 90th percentile |
+| Camera turn shown sooner by | 0 ms | about 6 ms median, about 9 ms on the larger warps |
+| Share of one frame's delay removed | 0% | about 21% |
+| Newest stick input used | as old as the frame | about 11 ms newer than the frame's |
+| Turning frames that were warped | - | 93% |
+| GPU cost | - | about 0.07 ms per frame |
 
 **What this does and does not show**
 
-- The warp itself costs about 0.07 ms of GPU time per frame, about 0.3% of a 27 ms frame. That is measured
-  directly and is the only number here that belongs to Frame Warp alone.
-- At the same scene load, the default-limit session was 1 to 2 fps below the long "off" session. With 8 and 11
-  samples, a different VODKA version and a fresh launch, that is inside the noise.
-- The limit-4.4 session was the slowest, but it was also the first minutes after updating VODKA, with
-  pipelines still being rebuilt. The log cannot separate that from the warp.
-- Input latency was not measured end to end; that needs a sensor on the screen. What the log does give is in
-  "What it measured" above: the warp made up about 11 ms of stick input on turning frames.
+- It is the warp's own correction, computed from the game's log. It is not a button-to-screen measurement;
+  that needs a sensor on the display, and the total delay it would show (render time, frame generation, the
+  display) was not measured.
+- Only camera turns made with the stick or mouse are sooner. Shooting, movement and the camera following a
+  car keep their normal delay.
+- These numbers are from the raised limit (4.4), which also caused heavy ghosting (see below). At the default
+  limit the warp is capped at roughly 0.8 degrees per frame in third person at this frame rate, so on fast
+  turns the gain is smaller: about 4 to 5 ms at 171 deg/s. A trace at the default limit has not been run yet.
 
 ## The warp limit and ghosting
 
