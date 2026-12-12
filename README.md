@@ -108,6 +108,23 @@ The ghosting comes from the warp uncovering background behind the character that
 generation then building extra frames from that. NVIDIA says Frame Warp and Frame Generation are not
 compatible, so treat the combination as an experiment.
 
+## For developers: interface header
+
+[`include/latewarp_ngx.h`](include/latewarp_ngx.h) describes how Frame Warp is driven as an NGX feature: the
+feature id (15), every parameter name with its type, the resource states, the camera matrices, and two inline
+functions that set the parameters in the right order.
+
+- **No NVIDIA code.** It was written from what two open-source integrations pass to the runtime (VODKA's
+  `framewarp.rs` and chasmlol's reflex2-warp-lab), not from NVIDIA headers. NVIDIA has not published this
+  interface, so a newer runtime may change it.
+- **No NGX dependency.** You hand it four small functions that set values on your NGX parameter object, so it
+  works with NVIDIA's NGX SDK or with your own binding, from C, C++ or FFI.
+- **It compiles as C and C++** (MSVC, warnings as errors). It has not been run against the runtime from this
+  header; the values are the ones VODKA v0.6.0 uses, which is what the measurements above ran on.
+
+You still need `nvngx_latewarp.dll` yourself. It ships with THE FINALS. It is not in the NVIDIA driver or in
+the public NGX/DLSS SDK; those only give you NGX itself.
+
 ## Notes
 
 - Single-player only.
