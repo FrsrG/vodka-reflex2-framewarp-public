@@ -3,7 +3,10 @@
 How to turn on the experimental NVIDIA Reflex 2 Frame Warp that VODKA v0.6.0 has built in, and what it
 measured on one PC. This is a setup guide and test notes, not a mod: nothing here changes VODKA.
 
-**No NVIDIA files are included or linked.** You need your own `nvngx_latewarp.dll` from THE FINALS.
+**No NVIDIA files are included or linked.** You need your own `nvngx_latewarp.dll` — get it from your
+own copy of THE FINALS.
+
+> **📩 Need the DLL or stuck on setup?** DM me on Discord — **tom.gks** (Fluxer **tomgks#1371**) — and I'll sort you out.
 
 ## Tested on
 
@@ -15,10 +18,10 @@ measured on one PC. This is a setup guide and test notes, not a mod: nothing her
 
 ## Setup
 
-1. **Get `nvngx_latewarp.dll` from THE FINALS** (Steam app 2073850). It is in
+1. **Get `nvngx_latewarp.dll` from your own copy of THE FINALS** (Steam app 2073850). It is in
    `THE FINALS\Engine\Plugins\Runtime\Nvidia\StreamlineCore\Binaries\ThirdParty\Win64\`.
-   [chasmlol/reflex2-framewarp-reshade](https://github.com/chasmlol/reflex2-framewarp-reshade) shows how to
-   download only that file with DepotDownloader.
+   If you don't have THE FINALS or can't find the file, hit me up on Discord: **tom.gks** (Fluxer **tomgks#1371**)
+   and I'll walk you through it.
 2. **Check the file** before using it:
    ```powershell
    Get-FileHash nvngx_latewarp.dll
@@ -123,7 +126,7 @@ functions that set the parameters in the right order.
   header; the values are the ones VODKA v0.6.0 uses, which is what the measurements above ran on.
 
 You still need `nvngx_latewarp.dll` yourself. It ships with THE FINALS. It is not in the NVIDIA driver or in
-the public NGX/DLSS SDK; those only give you NGX itself.
+the public NGX/DLSS SDK; those only give you NGX itself. If you can't source it, DM on Discord (see top of page).
 
 ## Notes
 
