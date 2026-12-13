@@ -5,7 +5,8 @@
 //   1. vodka.exe                -> the patched build (the original is kept as vodka-stock.exe)
 //   2. dlss\nvngx_latewarp.dll  (only if a valid NVIDIA-signed one is not there already)
 //   3. settings.ini             -> frame_warp = on under [picture] (a copy is kept as settings.ini.before-fw)
-//   4. three user environment variables the launcher passes on to the game
+// Since build 5 the fix needs no environment variables; the three LARP_FRAME_WARP_* user variables an
+// older run of this setup made are removed.
 //
 // Options:  vodka-fw-setup.exe [folder] [--uninstall] [--install] [--no-pause]
 // Build:    see build.ps1 (the .NET Framework C# compiler that ships with Windows).
@@ -25,25 +26,36 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("VODKA Frame Warp + smearing fix setup")]
 [assembly: AssemblyProduct("vodka-fw-setup")]
-[assembly: AssemblyVersion("0.7.0.4")]
-[assembly: AssemblyFileVersion("0.7.0.4")]
+[assembly: AssemblyVersion("0.7.0.5")]
+[assembly: AssemblyFileVersion("0.7.0.5")]
 
 static class Program
 {
     const string VodkaCommit = "ad61e45";   // VODKA v0.7.0
     const string VodkaName = "v0.7.0";
-    const string FwSha = "0FB0207AD223CA45F8B8226C608754783AC2BE16C023F09DE5563D5FB2BAF4C6";
+    const string FwSha = "F4B5C94C18105FAF4575EA7F7A7E898479F20A45EEF113304BF6264DCB93ABBD";
     const string DllSha = "4CD075C1602458F731480DB39C8C84965FB15C36E77C5ECC3304A6C199A893D2";
     const string TitleId = "7952987A";
     const string FwResource = "vodka-fw.exe.gz";
     const string DllResource = "nvngx_latewarp.dll.gz";
 
-    static readonly string[][] EnvVars = new string[][]
+    // Set by this setup up to build 4. Build 5 has them built in, so they are only removed now.
+    static readonly string[] OldEnvVars = new string[] { "LARP_FRAME_WARP_WITH_FG", "LARP_FRAME_WARP_ORBIT", "LARP_FRAME_WARP_PITCH" };
+
+    static void RemoveOldEnvVars()
     {
-        new string[] { "LARP_FRAME_WARP_WITH_FG", "1" },
-        new string[] { "LARP_FRAME_WARP_ORBIT", "0" },
-        new string[] { "LARP_FRAME_WARP_PITCH", "0" },
-    };
+        int removed = 0;
+        foreach (string name in OldEnvVars)
+        {
+            if (Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User) != null)
+            {
+                Environment.SetEnvironmentVariable(name, null, EnvironmentVariableTarget.User);
+                Good(name + " removed");
+                removed++;
+            }
+        }
+        if (removed == 0) Good("None were set.");
+    }
 
     static string LauncherBase
     {
@@ -267,18 +279,13 @@ static class Program
             Warn("or add this line under [picture] in your settings.ini yourself:   frame_warp = on");
         }
 
-        // ---- 4. environment variables
-        Step("Environment variables for the launcher");
-        foreach (string[] pair in EnvVars)
-        {
-            Environment.SetEnvironmentVariable(pair[0], pair[1], EnvironmentVariableTarget.User);
-            Good(pair[0] + " = " + pair[1]);
-        }
+        // ---- 4. variables of older setups
+        Step("Environment variables of older setups (no longer needed)");
+        RemoveOldEnvVars();
 
         Say("");
         Colored(ConsoleColor.Green, "Done.");
         Say("Play as usual: open the VODKA launcher and press Play. Frame generation can stay on.");
-        Say("If the launcher was pinned or already open, close it fully and open it again so it sees the new variables.");
         Say("In the game press F10 and turn the camera: the overlay should say \"NVIDIA Reflex 2 (NGX)\".");
         Say("");
         Say("After you update VODKA in the launcher, vodka.exe is the original again: run this once more (the fix is for " + VodkaName + ").");
@@ -299,12 +306,8 @@ static class Program
         {
             Warn("No vodka-stock.exe here, so vodka.exe was left as it is. Reinstall or repair VODKA from its launcher to get the original.");
         }
-        Step("Removing the Frame Warp environment variables");
-        foreach (string[] pair in EnvVars)
-        {
-            Environment.SetEnvironmentVariable(pair[0], null, EnvironmentVariableTarget.User);
-            Good(pair[0] + " removed");
-        }
+        Step("Removing the Frame Warp environment variables of older setups");
+        RemoveOldEnvVars();
         Say("");
         Say("Done. nvngx_latewarp.dll and the frame_warp line in settings.ini were left in place; they do nothing harmful.");
         Say("With frame generation on, the original VODKA now skips Frame Warp again.");

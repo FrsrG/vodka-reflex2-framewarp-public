@@ -14,8 +14,9 @@
     1. vodka.exe          -> the patched build (your original is kept as vodka-stock.exe)
     2. dlss\nvngx_latewarp.dll  (only if it is not there already; from this repo's bundled copy, or from Steam)
     3. settings.ini       -> frame_warp = on under [picture] (a copy is kept as settings.ini.before-fw)
-    4. three user environment variables the launcher passes on to the game:
-         LARP_FRAME_WARP_WITH_FG=1  LARP_FRAME_WARP_ORBIT=0  LARP_FRAME_WARP_PITCH=0
+  Since build 5 the fix needs no environment variables: warp with frame generation and both smearing fixes
+  are built into the patched vodka.exe. The three LARP_FRAME_WARP_* user variables an older run of this
+  setup made are removed.
 #>
 param(
     [string]$Path = '',
@@ -38,18 +39,27 @@ function Invoke-VodkaFwSetup {
 
     $VodkaCommit = 'ad61e45'    # VODKA v0.7.0
     $VodkaName   = 'v0.7.0'
-    $FwUrl  = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw4/vodka-fw.exe'
-    $FwSha  = '0FB0207AD223CA45F8B8226C608754783AC2BE16C023F09DE5563D5FB2BAF4C6'
+    $FwUrl  = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw5/vodka-fw.exe'
+    $FwSha  = 'F4B5C94C18105FAF4575EA7F7A7E898479F20A45EEF113304BF6264DCB93ABBD'
     $DatUrl = 'https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/dlls/nvngx_latewarp.dat'
     $DatKey = 'vodkaframewarp'
     $DllSha = '4CD075C1602458F731480DB39C8C84965FB15C36E77C5ECC3304A6C199A893D2'
     $DepotUrl = 'https://github.com/SteamRE/DepotDownloader/releases/latest/download/DepotDownloader-windows-x64.zip'
     $FinalsApp = '2073850'      # THE FINALS on Steam, which ships nvngx_latewarp.dll
     $TitleId = '7952987A'
-    $EnvVars = [ordered]@{
-        'LARP_FRAME_WARP_WITH_FG' = '1'
-        'LARP_FRAME_WARP_ORBIT'   = '0'
-        'LARP_FRAME_WARP_PITCH'   = '0'
+    # Set by this setup up to build 4. Build 5 has them built in, so they are only removed now.
+    $OldEnvVars = @('LARP_FRAME_WARP_WITH_FG', 'LARP_FRAME_WARP_ORBIT', 'LARP_FRAME_WARP_PITCH')
+
+    function Remove-OldEnvVars {
+        $removed = 0
+        foreach ($name in $OldEnvVars) {
+            if ($null -ne [Environment]::GetEnvironmentVariable($name, 'User')) {
+                [Environment]::SetEnvironmentVariable($name, $null, 'User')
+                Good "$name removed"
+                $removed++
+            }
+        }
+        if ($removed -eq 0) { Good 'None were set.' }
     }
     $LauncherBase = Join-Path $env:APPDATA 'app.skuza.vodka'
 
@@ -308,11 +318,8 @@ function Invoke-VodkaFwSetup {
         } else {
             Warn 'No vodka-stock.exe here, so vodka.exe was left as it is. Reinstall or repair VODKA from its launcher to get the original.'
         }
-        Step 'Removing the Frame Warp environment variables'
-        foreach ($name in $EnvVars.Keys) {
-            [Environment]::SetEnvironmentVariable($name, $null, 'User')
-            Good "$name removed"
-        }
+        Step 'Removing the Frame Warp environment variables of older setups'
+        Remove-OldEnvVars
         Say ''
         Say 'Done. nvngx_latewarp.dll and the frame_warp line in settings.ini were left in place; they do nothing harmful.'
         Say 'With frame generation on, the original VODKA now skips Frame Warp again.'
@@ -349,7 +356,7 @@ function Invoke-VodkaFwSetup {
         Step 'Patched vodka.exe'
         if (-not $alreadyPatched) {
             $new = Join-Path $temp 'vodka-fw.exe'
-            Say '   Downloading (about 40 MB)...'
+            Say '   Downloading (about 27 MB)...'
             Invoke-WebRequest -Uri $FwUrl -OutFile $new -UseBasicParsing
             $got = Get-Sha $new
             if ($got -ne $FwSha) {
@@ -450,13 +457,10 @@ function Invoke-VodkaFwSetup {
             Warn 'or add this line under [picture] in your settings.ini yourself:   frame_warp = on'
         }
 
-        # ------------------------------------------------------------ 4. environment variables
+        # ------------------------------------------------------------ 4. variables of older setups
 
-        Step 'Environment variables for the launcher'
-        foreach ($name in $EnvVars.Keys) {
-            [Environment]::SetEnvironmentVariable($name, $EnvVars[$name], 'User')
-            Good "$name = $($EnvVars[$name])"
-        }
+        Step 'Environment variables of older setups (no longer needed)'
+        Remove-OldEnvVars
     } finally {
         try {
             Remove-Item -LiteralPath $temp -Recurse -Force
@@ -468,7 +472,6 @@ function Invoke-VodkaFwSetup {
     Say ''
     Write-Host 'Done.' -ForegroundColor Green
     Say 'Play as usual: open the VODKA launcher and press Play. Frame generation can stay on.'
-    Say 'If the launcher was pinned or already open, close it fully and open it again so it sees the new variables.'
     Say 'In the game press F10 and turn the camera: the overlay should say "NVIDIA Reflex 2 (NGX)".'
     Say ''
     Say "After you update VODKA in the launcher, vodka.exe is the original again: run this once more (the fix is for $VodkaName)."

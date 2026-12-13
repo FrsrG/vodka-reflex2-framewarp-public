@@ -13,14 +13,14 @@
 #   1. vodka.exe                -> the patched build (your original is kept as vodka-stock.exe)
 #   2. dlss/nvngx_latewarp.dll  (only if it is not there already)
 #   3. settings.ini             -> frame_warp = on under [picture] (a copy is kept as settings.ini.before-fw)
-#   4. linux/run-fw.sh          a wrapper around linux/run.sh that sets the three Frame Warp variables
+# Since build 5 the fix needs no environment variables, so you keep starting the game with linux/run.sh.
 set -euo pipefail
 
 VODKA_COMMIT=ad61e45      # VODKA v0.7.0
 VODKA_NAME=v0.7.0
-FW_URL=https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw4/vodka-fw.exe
-FW_SHA=0fb0207ad223ca45f8b8226c608754783ac2be16c023f09de5563d5fb2baf4c6
-DLL_URL=https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/download/v0.7.0-fw4/nvngx_latewarp.dll
+FW_URL=https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw5/vodka-fw.exe
+FW_SHA=f4b5c94c18105faf4575ea7f7a7e898479f20a45eef113304bf6264dcb93abbd
+DLL_URL=https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/download/v0.7.0-fw5/nvngx_latewarp.dll
 DLL_SHA=4cd075c1602458f731480db39c8c84965fb15c36e77c5ecc3304a6c199a893d2
 TITLE_ID=7952987A
 
@@ -102,11 +102,13 @@ if ((uninstall)); then
     else
         warn 'No vodka-stock.exe here, so vodka.exe was left as it is. Extract vodka.exe from the portable ZIP to get the original.'
     fi
-    step 'Removing linux/run-fw.sh'
-    if [[ -f $wrapper ]]; then rm -f -- "$wrapper"; good 'Removed.'; else good 'It was not there.'; fi
+    if [[ -f $wrapper ]]; then
+        step 'Removing linux/run-fw.sh of an older setup'
+        rm -f -- "$wrapper"
+        good 'Removed.'
+    fi
     say ''
     say 'Done. nvngx_latewarp.dll and the frame_warp line in settings.ini were left in place; they do nothing harmful.'
-    say 'Start the game with linux/run.sh again.'
     exit 0
 fi
 
@@ -184,24 +186,16 @@ else
     warn 'or add this line under [picture] in your settings.ini yourself:   frame_warp = on'
 fi
 
-step 'linux/run-fw.sh'
-mkdir -p -- "$dir/linux"
-cat >"$wrapper" <<'WRAPPER'
-#!/usr/bin/env bash
-# Made by install-linux.sh (Frame Warp + smearing fix). Same options as linux/run.sh.
-# Set any of these yourself before calling it to override the value.
-export LARP_FRAME_WARP_WITH_FG=${LARP_FRAME_WARP_WITH_FG-1}
-export LARP_FRAME_WARP_ORBIT=${LARP_FRAME_WARP_ORBIT-0}
-export LARP_FRAME_WARP_PITCH=${LARP_FRAME_WARP_PITCH-0}
-exec bash "$(dirname -- "${BASH_SOURCE[0]}")/run.sh" "$@"
-WRAPPER
-chmod +x -- "$wrapper"
-good "$wrapper"
+if [[ -f $wrapper ]]; then
+    step 'linux/run-fw.sh of an older setup'
+    rm -f -- "$wrapper"
+    good 'Removed: it is no longer needed, start the game with linux/run.sh.'
+fi
 
 say ''
 say 'Done.'
-say 'Start the game with linux/run-fw.sh instead of linux/run.sh, with the same options, for example:'
-say '   bash linux/run-fw.sh "/path/to/title" -- --console series-s'
+say 'Start the game with linux/run.sh as usual, for example:'
+say '   bash linux/run.sh "/path/to/title" -- --console series-s'
 say 'Look in the terminal output for "frame warp (Reflex 2): NGX feature 15 created". If it is not there,'
 say 'Frame Warp does not run on your setup; the game still plays as before.'
 say ''

@@ -29,8 +29,12 @@ It finds your VODKA folder (or asks for it) and sets everything up in place. Sav
 - `nvngx_latewarp.dll` is downloaded into your `dlss` folder if it is not there (SHA-256 and NVIDIA signature checked).
   By default that is the copy bundled in this repo; add `-Steam` to take it from Steam instead (see below).
 - `frame_warp = on` is added under `[picture]` in `settings.ini` (a copy is kept as `settings.ini.before-fw`).
-- Three user environment variables are set, which the launcher passes on to the game:
-  `LARP_FRAME_WARP_WITH_FG=1`, `LARP_FRAME_WARP_ORBIT=0`, `LARP_FRAME_WARP_PITCH=0`.
+- No environment variables are needed: since build 5, warp with frame generation and both smearing fixes are
+  built into the patched `vodka.exe`.
+
+**F10 stuck on "calibrating camera..."?** With frame generation on, that means the warp is not running at
+all: `LARP_FRAME_WARP_WITH_FG=1` never reached the game. Run the setup again; build 5 does not need the variable.
+It still says calibrating for a moment after loading, in menus and cutscenes, and while driving, which is normal.
 
 Then open the launcher and press Play as usual. In game, F10 should say "NVIDIA Reflex 2 (NGX)".
 
@@ -56,8 +60,8 @@ curl -fsSL https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-pub
 ```
 
 It swaps in the patched `vodka.exe` (original kept as `vodka-stock.exe`), puts `nvngx_latewarp.dll` in `dlss/`, turns on
-`frame_warp` in `~/.local/share/vodka/data/7952987A/settings.ini`, and writes `linux/run-fw.sh`. Start the game with
-`bash linux/run-fw.sh` instead of `linux/run.sh`, with the same options. Undo: add `| bash -s -- --uninstall`.
+`frame_warp` in `~/.local/share/vodka/data/7952987A/settings.ini`. Start the game with `linux/run.sh` as usual.
+Undo: add `| bash -s -- --uninstall`.
 
 **Not tested on a Linux PC.** The script's steps were checked, but nobody has confirmed that NVIDIA's Frame Warp
 runs under Proton. Look for `frame warp (Reflex 2): NGX feature 15 created` in the terminal output; if it is missing,
