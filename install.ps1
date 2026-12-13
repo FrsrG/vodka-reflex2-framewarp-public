@@ -23,6 +23,12 @@
       -Reach <value>       the most the warp turns a frame in degrees (1.0, 1.5, 1.9, 2.5, 3.0 or 4.0; 1.9 unless set)
                            All of these can also be changed in the game: F10, Picture.
       -Experimental        no longer needed (build 11 is the release); accepted and ignored.
+      -Preset tomk134      Whiskey only: the author's whole setup. Besides the patched exe it writes these to
+                           settings.ini: DLSS at native resolution (no upscaling) with Ray Reconstruction, DLSS
+                           frame generation 6x, Reflex boost, Frame Warp on, motion blur off; and it puts play.cmd
+                           and launch.ps1 in the Whiskey folder, which start the game the same way (60 fps game
+                           rate, borderless at the screen's resolution, weather fix, DLSS preset M).
+                           whiskey-tomk134.ps1 in this repo runs exactly this.
 
   What it changes, all in your existing VODKA or Whiskey folder and your own Windows user:
     1. vodka.exe / whiskey.exe  -> the patched build (your original is kept as vodka-stock.exe / whiskey-stock.exe)
@@ -43,7 +49,8 @@ param(
     [string]$TrueKeys = '',
     [string]$Target = 'auto',
     [string]$Ahead = '',
-    [string]$Reach = ''
+    [string]$Reach = '',
+    [string]$Preset = ''
 )
 
 function Invoke-VodkaFwSetup {
@@ -57,7 +64,8 @@ function Invoke-VodkaFwSetup {
         [string]$TrueKeys = '',
         [string]$Target = 'auto',
         [string]$Ahead = '',
-        [string]$Reach = ''
+        [string]$Reach = '',
+        [string]$Preset = ''
     )
 
     $ErrorActionPreference = 'Stop'
@@ -93,6 +101,19 @@ function Invoke-VodkaFwSetup {
     if (@('', 'on', 'off') -notcontains $FrameWarp) { throw "-FrameWarp is 'on' or 'off', not '$FrameWarp'." }
     $TrueKeys = $TrueKeys.Trim().ToLowerInvariant()
     if (@('', 'on', 'off') -notcontains $TrueKeys) { throw "-TrueKeys is 'on' or 'off', not '$TrueKeys'." }
+    $Preset = $Preset.Trim().ToLowerInvariant()
+    if (@('', 'tomk134') -notcontains $Preset) { throw "-Preset is 'tomk134', not '$Preset'." }
+    if ($Preset -ne '') {
+        if ($Target -eq 'auto') { $Target = 'whiskey' }
+        if ($Target -ne 'whiskey') { throw '-Preset tomk134 is for Whiskey only.' }
+        if ($FrameWarp -eq '') { $FrameWarp = 'on' }
+    }
+    # [picture] lines of the preset: DLSS at native resolution (no upscaling) with Ray Reconstruction.
+    $PresetPicture = @(
+        @('upscaler', 'dlss'), @('upscaler_mode', 'native'), @('ray_reconstruction', 'on'),
+        @('frame_generation', '6x'), @('frame_generator', 'dlss'), @('reflex', 'boost'),
+        @('motion_blur', 'off'), @('aim_vignette', 'off'), @('first_person', 'off')
+    )
     $Ahead = $Ahead.Trim().ToLowerInvariant()
     $Reach = $Reach.Trim()
     if ($Ahead -eq '0') { $Ahead = 'off' }
@@ -251,8 +272,10 @@ function Invoke-VodkaFwSetup {
         return ''
     }
 
-    function Set-PictureValue([string]$file, [string]$name, [string]$value) {
-        # Sets name = value under [picture]. Returns $true when the file was changed, $false when it was so already.
+    function Set-PictureValue([string]$file, [string]$name, [string]$value, [string]$section = 'picture') {
+        # Sets name = value under [picture] (or the section given). Returns $true when the file was changed,
+        # $false when it was so already.
+        $header = '^\s*\[' + [regex]::Escape($section) + '\]\s*$'
         $text = [IO.File]::ReadAllText($file)
         $newline = "`r`n"
         if ($text -notmatch "`r`n") { $newline = "`n" }
@@ -263,7 +286,7 @@ function Invoke-VodkaFwSetup {
         $end = $lines.Count
         for ($i = 0; $i -lt $lines.Count; $i++) {
             if ($start -lt 0) {
-                if ($lines[$i] -match '^\s*\[picture\]\s*$') { $start = $i }
+                if ($lines[$i] -match $header) { $start = $i }
             } elseif ($lines[$i] -match '^\s*\[') {
                 $end = $i
                 break
@@ -273,7 +296,7 @@ function Invoke-VodkaFwSetup {
         if ($start -lt 0) {
             while ($lines.Count -gt 0 -and $lines[$lines.Count - 1].Trim() -eq '') { $lines.RemoveAt($lines.Count - 1) }
             if ($lines.Count -gt 0) { $lines.Add('') }
-            $lines.Add('[picture]')
+            $lines.Add("[$section]")
             $lines.Add("$name = $value")
             $lines.Add('')
         } else {
@@ -537,6 +560,7 @@ function Invoke-VodkaFwSetup {
         if ($TrueKeys -ne '') { $wanted += , @('frame_warp_truekeys', $TrueKeys) }
         if ($Ahead -ne '') { $wanted += , @('frame_warp_ahead', $Ahead) }
         if ($Reach -ne '') { $wanted += , @('frame_warp_reach', $Reach) }
+        if ($Preset -ne '') { $wanted += $PresetPicture }
         $dataDirs = @(
             (Get-ConfigPath $config 'dataDir'),
             (Join-Path $dir 'data'),
@@ -553,9 +577,24 @@ function Invoke-VodkaFwSetup {
                 if ($settingsFiles -notcontains $full) { $settingsFiles += $full }
             }
         }
+        if ($Preset -ne '' -and $settingsFiles.Count -eq 0) {
+            # The game was never started here: the preset makes the settings file the game will read.
+            $data = Get-ConfigPath $config 'dataDir'
+            if ($data -eq '' -and $gameDir -ne '' -and (Test-Path -LiteralPath (Join-Path $gameDir 'data') -PathType Container)) { $data = Join-Path $gameDir 'data' }
+            if ($data -eq '') { $data = Join-Path $LauncherBase 'data' }
+            $titleData = Join-Path $data $TitleId
+            if (-not (Test-Path -LiteralPath $titleData -PathType Container)) { New-Item -ItemType Directory -Path $titleData -Force | Out-Null }
+            $file = Join-Path $titleData 'settings.ini'
+            [IO.File]::WriteAllText($file, "[picture]`r`n", (New-Object Text.UTF8Encoding($false)))
+            $settingsFiles += $file
+            Good "No settings.ini yet: made $file"
+        }
         $settingsDone = $false
         foreach ($file in $settingsFiles) {
             try {
+                if ($Preset -ne '') {
+                    if (Set-PictureValue $file 'desired_fps' '60' 'untested') { Good "desired_fps = 60 set in $file" } else { Good "desired_fps = 60 already in $file" }
+                }
                 foreach ($pair in $wanted) {
                     if (Set-PictureValue $file $pair[0] $pair[1]) { Good "$($pair[0]) = $($pair[1]) set in $file" } else { Good "$($pair[0]) = $($pair[1]) already in $file" }
                 }
@@ -580,6 +619,132 @@ function Invoke-VodkaFwSetup {
             }
         }
 
+        # ------------------------------------------------------------ 3b. the preset's start files
+
+        if ($Preset -ne '') {
+            Step 'play.cmd and launch.ps1 (the preset''s way to start the game)'
+            $title = 'game_scarlett_master.exe'
+            if ($gameDir -eq '' -or -not (Test-Path -LiteralPath (Join-Path $gameDir $title) -PathType Leaf)) {
+                $gameDir = ''
+                $saved = Join-Path $dir 'game-dir.txt'
+                if (Test-Path -LiteralPath $saved -PathType Leaf) {
+                    $line = ([string](Get-Content -LiteralPath $saved -TotalCount 1)).Trim()
+                    if ($line -ne '' -and (Test-Path -LiteralPath (Join-Path $line $title) -PathType Leaf)) { $gameDir = $line }
+                }
+            }
+            if ($gameDir -eq '') {
+                Say "Type or paste the game folder, the one that holds $title (you can drag the folder into this window), then Enter."
+                [string]$answer = Read-Host 'Game folder'
+                $answer = $answer.Trim().Trim('"').Trim("'")
+                if ($answer -eq '' -or -not (Test-Path -LiteralPath (Join-Path $answer $title) -PathType Leaf)) { throw "No $title in '$answer'. Run this again with the right folder. The patched exe and the settings are in place already." }
+                $gameDir = (Resolve-Path -LiteralPath $answer).ProviderPath
+            }
+            $playData = Join-Path $LauncherBase 'data'
+            if ($settingsFiles.Count -gt 0) { $playData = Split-Path -Parent (Split-Path -Parent $settingsFiles[0]) }
+            $playCache = Get-ConfigPath $config 'cacheDir'
+            if ($playCache -eq '') { $playCache = Join-Path $dir 'cache' }
+            $playBindings = Get-ConfigPath $config 'bindings'
+            if ($playBindings -eq '' -and (Test-Path -LiteralPath (Join-Path $gameDir 'bindings.ini') -PathType Leaf)) { $playBindings = Join-Path $gameDir 'bindings.ini' }
+            $launch = @'
+# Whiskey v0.1.1 with the patched build, started as in the tomk134 preset of
+# https://github.com/tomk134/vodka-reflex2-framewarp-public (written by its install.ps1 -Preset tomk134).
+# Run play.cmd. Options: -Resolution 1920x1080, -Intro (do not skip the intro), -NoWeatherFix.
+param([switch]$Intro, [string]$Resolution = '', [switch]$NoWeatherFix)
+$ErrorActionPreference = 'Stop'
+$here = $PSScriptRoot
+$gameDir = '@GAME@'
+$dataDir = '@DATA@'
+$cacheDir = '@CACHE@'
+$bindings = '@BINDINGS@'
+
+$title = Join-Path $gameDir 'game_scarlett_master.exe'
+if (-not (Test-Path -LiteralPath $title)) { throw "no game at ${title}: run the setup again" }
+
+if ($Resolution -eq '') {
+    # The primary screen in real pixels, whatever the Windows scaling is.
+    try {
+        Add-Type -Namespace WhiskeyPlay -Name Screen -MemberDefinition @"
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+"@
+        [void][WhiskeyPlay.Screen]::SetProcessDPIAware()
+        $Resolution = '{0}x{1}' -f [WhiskeyPlay.Screen]::GetSystemMetrics(0), [WhiskeyPlay.Screen]::GetSystemMetrics(1)
+    } catch {
+        Write-Host "could not read the screen's resolution (launch.ps1, GetSystemMetrics): $($_.Exception.Message)"
+        $Resolution = '1920x1080'
+        Write-Host "using $Resolution; give another with: play.cmd -Resolution 2560x1440"
+    }
+}
+
+function Find-Runtime([string]$name, [string]$file) {
+    # As the launcher does: the folder beside the exe when the file is there, else <game folder>in\<name>.
+    $beside = Join-Path $here $name
+    if (Test-Path -LiteralPath (Join-Path $beside $file)) { return $beside }
+    $inGame = Join-Path (Join-Path $gameDir 'bin') $name
+    if (Test-Path -LiteralPath (Join-Path $inGame $file)) { return $inGame }
+    return $beside
+}
+
+# Only these switches: none taken over from the shell this is started in.
+Get-ChildItem env:LARP_* | ForEach-Object { Remove-Item "env:$($_.Name)" }
+$env:LARP_DATA_DIR = $dataDir
+$env:LARP_CACHE_DIR = $cacheDir
+$env:LARP_SHADER_REPLACE = Join-Path $here 'shader-replace'
+$env:LARP_FRAME_RATE = '60'
+$env:LARP_RESOLUTION = $Resolution
+$env:LARP_DISPLAY_MODE = 'borderless'
+$env:LARP_PROMPTS = 'playstation'
+$env:LARP_DLSS_PATH = Find-Runtime 'dlss' 'nvngx_dlss.dll'
+$env:LARP_STREAMLINE_DIR = Find-Runtime 'streamline' 'sl.interposer.dll'
+$env:LARP_FSR_PATH = Find-Runtime 'fsr' 'amd_fidelityfx_loader_dx12.dll'
+$env:LARP_DLSS_PRESET = 'M'
+$env:LARP_RR_PRESET = 'default'
+$env:LARP_KEPT_MIPS_MB = '2048'
+if ($bindings -ne '') { $env:LARP_MNK_BINDINGS = $bindings }
+if (-not $NoWeatherFix) { $env:LARP_WEATHER_FIX = '1' }
+
+$logs = Join-Path $here 'logs'
+New-Item -ItemType Directory -Force $env:LARP_CACHE_DIR, $env:LARP_DATA_DIR, $logs | Out-Null
+$log = Join-Path $logs 'play.log'
+Set-Location $here
+$args_ = @('run', "`"$title`"", '--execute', '--')
+if (-not $Intro) { $args_ += '-skipToIIS' }
+Write-Host "Whiskey: $title at $Resolution"
+Write-Host "saves: $($env:LARP_DATA_DIR)"
+Write-Host "cache: $($env:LARP_CACHE_DIR)"
+Write-Host "log:   $log"
+$p = Start-Process -FilePath (Join-Path $here 'whiskey.exe') -ArgumentList $args_ -NoNewWindow -PassThru `
+    -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+$null = $p.Handle
+$p.WaitForExit()
+Get-Content "$log.err" | Add-Content $log
+Remove-Item -LiteralPath "$log.err"
+Write-Host "exit $($p.ExitCode)"
+exit $p.ExitCode
+'@
+            $launch = $launch.Replace('@GAME@', $gameDir.Replace("'", "''")).Replace('@DATA@', $playData.Replace("'", "''")).Replace('@CACHE@', $playCache.Replace("'", "''")).Replace('@BINDINGS@', $playBindings.Replace("'", "''"))
+            $play = "@echo off`r`nstart `"Whiskey`" /min powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0launch.ps1`" %*`r`n"
+            foreach ($pair in @(, @('launch.ps1', ($launch -replace "`r?`n", "`r`n"))) + @(, @('play.cmd', $play))) {
+                $file = Join-Path $dir $pair[0]
+                if ((Test-Path -LiteralPath $file -PathType Leaf) -and ([IO.File]::ReadAllText($file) -ne $pair[1]) -and -not (Test-Path -LiteralPath "$file.before-fw")) {
+                    Copy-Item -LiteralPath $file -Destination "$file.before-fw"
+                    Warn "$($pair[0]) was there already: yours is kept as $($pair[0]).before-fw"
+                }
+                [IO.File]::WriteAllText($file, $pair[1], (New-Object Text.UTF8Encoding($false)))
+                Good "Written: $file"
+            }
+            Good "Game: $gameDir"
+            Good "Saves and settings: $playData"
+            Good "Shader cache: $playCache"
+            foreach ($need in @(@('dlss', 'nvngx_dlss.dll', 'DLSS'), @('dlss', 'nvngx_dlssd.dll', 'DLSS Ray Reconstruction'), @('streamline', 'sl.interposer.dll', 'DLSS frame generation (Streamline)'))) {
+                $beside = Join-Path (Join-Path $dir $need[0]) $need[1]
+                $inGame = Join-Path (Join-Path (Join-Path $gameDir 'bin') $need[0]) $need[1]
+                if (-not (Test-Path -LiteralPath $beside -PathType Leaf) -and -not (Test-Path -LiteralPath $inGame -PathType Leaf)) {
+                    Warn "$($need[1]) is missing ($($need[2])): get the runtime files in the Whiskey launcher (PC Setup), or run scripts\get-runtimes.ps1 in the Whiskey folder."
+                }
+            }
+        }
+
         # ------------------------------------------------------------ 4. variables of older setups
 
         Step 'Environment variables of older setups (no longer needed)'
@@ -594,7 +759,15 @@ function Invoke-VodkaFwSetup {
 
     Say ''
     Write-Host 'Done.' -ForegroundColor Green
-    Say "Play as usual: open the $($P.Name) launcher and press Play. Frame generation can stay on."
+    if ($Preset -ne '') {
+        Write-Host "Start the game with play.cmd in $dir" -ForegroundColor Yellow
+        Say 'Set in settings.ini: DLSS at native resolution (no upscaling), Ray Reconstruction on, DLSS frame generation 6x,'
+        Say 'Reflex boost, Frame Warp on, motion blur off. All of it can be changed in the game: F10, Picture.'
+        Say "Got a shader zip? With the game closed, put its pipelines and shaders folders into: $playCache"
+        Say "The $($P.Name) launcher still works too, with its own start settings."
+    } else {
+        Say "Play as usual: open the $($P.Name) launcher and press Play. Frame generation can stay on."
+    }
     Say ''
     if ($warpOn) {
         Write-Host 'Reflex 2 Frame Warp is ON in your settings.' -ForegroundColor Yellow
@@ -616,7 +789,7 @@ function Invoke-VodkaFwSetup {
 }
 
 try {
-    Invoke-VodkaFwSetup -Path $Path -Uninstall:$Uninstall -Steam:$Steam -SteamUser $SteamUser -Experimental:$Experimental -FrameWarp $FrameWarp -TrueKeys $TrueKeys -Target $Target -Ahead $Ahead -Reach $Reach
+    Invoke-VodkaFwSetup -Path $Path -Uninstall:$Uninstall -Steam:$Steam -SteamUser $SteamUser -Experimental:$Experimental -FrameWarp $FrameWarp -TrueKeys $TrueKeys -Target $Target -Ahead $Ahead -Reach $Reach -Preset $Preset
 } catch {
     Write-Host ''
     Write-Host "Stopped: $($_.Exception.Message)" -ForegroundColor Red

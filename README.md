@@ -54,6 +54,33 @@ not being turned, in menus and in cutscenes, which is normal: turn the camera wi
 If you had Frame Warp on from an older build of this setup, it stays on: the setup only changes that setting
 when you ask it to. *Frame Warp draw ahead* and *Frame Warp reach* are on the same F10 page.
 
+## My whole Whiskey setup in one line
+
+For Whiskey v0.1.1 only. This sets a Whiskey install up the way I play it, not just the patched exe. Close the
+game and the launcher, then in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/whiskey-tomk134.ps1 | iex
+```
+
+It finds your Whiskey folder (or asks for it) and:
+
+- puts the patched build 11 `whiskey.exe` and `nvngx_latewarp.dll` in place, as the normal setup does;
+- writes these to `settings.ini` (a copy of yours is kept as `settings.ini.before-fw`): **DLSS at native
+  resolution, so no upscaling, with Ray Reconstruction on**, DLSS frame generation 6x, Reflex boost, Reflex 2
+  Frame Warp on, motion blur off, aim vignette off;
+- writes `play.cmd` and `launch.ps1` into the Whiskey folder. **Start the game with `play.cmd`**: 60 fps game
+  rate, borderless at your screen's resolution, PlayStation button prompts, the built-in weather fix, DLSS
+  preset M. Your saves, key bindings and shader cache stay where the launcher had them (it prints the folders).
+
+Everything it sets can be changed in the game with F10. Frame generation above 2x needs an RTX 50 card; on
+another card pick a lower one in F10. It needs the DLSS and Streamline runtime files your launcher downloads
+(PC Setup) and says so if one is missing. It is the same script as the setup above, run as
+`install.ps1 -Target whiskey -Preset tomk134`; `-Uninstall` puts the original exe back.
+
+Tested on a copy of a Whiskey folder on one PC (the files and settings it writes, and that the start script
+finds the screen and starts the exe). Not tested on a second PC or from a launcher install.
+
 ## Frame Warp with truekeys (optional, build 11)
 
 [truekeys](https://github.com/FiveNine/truekeys) is a separate keyboard and mouse mod for the game. With it
