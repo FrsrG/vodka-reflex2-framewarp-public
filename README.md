@@ -19,6 +19,7 @@ It finds your VODKA folder (or asks for it) and sets everything up in place. Sav
 - `vodka.exe` becomes the patched build that fixes the ghosting around the character and the bands at the top
   and bottom. Your original is kept beside it as `vodka-stock.exe`.
 - `nvngx_latewarp.dll` is downloaded into your `dlss` folder if it is not there (SHA-256 and NVIDIA signature checked).
+  By default that is the copy bundled in this repo; add `-Steam` to take it from Steam instead (see below).
 - `frame_warp = on` is added under `[picture]` in `settings.ini` (a copy is kept as `settings.ini.before-fw`).
 - Three user environment variables are set, which the launcher passes on to the game:
   `LARP_FRAME_WARP_WITH_FG=1`, `LARP_FRAME_WARP_ORBIT=0`, `LARP_FRAME_WARP_PITCH=0`.
@@ -27,11 +28,16 @@ Then open the launcher and press Play as usual. In game, F10 should say "NVIDIA 
 
 - **Another folder:** `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Path 'D:\Games\vodka-win64'`
 - **Undo:** `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Uninstall`
+- **DLL from Steam:** `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Steam`
+  downloads [DepotDownloader](https://github.com/SteamRE/DepotDownloader) to a temporary folder and pulls only
+  `nvngx_latewarp.dll` out of THE FINALS (it has to be in your Steam library; it is free). A white DepotDownloader
+  window shows Steam's QR sign-in: scan it with the Steam app. The script never sees your sign-in, and it only does
+  this when you add `-Steam`. Close that window and it uses the bundled copy instead.
 - **After a VODKA update** in the launcher, `vodka.exe` is the original again: run the command once more. The fix
   is built for v0.7.0 only and the script refuses other versions.
 
-The script was tested on a stock v0.7.0 folder (install, second run, undo). Open an issue if the launcher does
-not pick it up on your PC.
+Tested on stock VODKA v0.7.0 started from `vodka-launcher.exe`: the patched build loaded, Frame Warp ran with
+4x DLSS frame generation, and the undo put the original back. The Steam route was tested up to the QR sign-in.
 
 You need one NVIDIA file, `nvngx_latewarp.dll`. The quickest way is straight from Steam in a few seconds,
 without installing THE FINALS: see [Get the DLL from Steam](#get-the-dll-from-steam-without-installing-the-finals).
