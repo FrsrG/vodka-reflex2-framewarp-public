@@ -27,7 +27,9 @@
                            settings.ini: DLSS at native resolution (no upscaling) with Ray Reconstruction, DLSS
                            frame generation 6x, Reflex boost, Frame Warp on, motion blur off; and it puts play.cmd
                            and launch.ps1 in the Whiskey folder, which start the game the same way (60 fps game
-                           rate, borderless at the screen's resolution, weather fix, DLSS preset M).
+                           rate, borderless at the screen's resolution, weather fix, DLSS preset M, and the
+                           Ultimate Edition and Vice City Pack add-ons marked as owned, as the launcher's two
+                           switches do; delete that line in launch.ps1 if you do not own them).
                            whiskey-tomk134.ps1 in this repo runs exactly this.
 
   What it changes, all in your existing VODKA or Whiskey folder and your own Windows user:
@@ -700,6 +702,9 @@ $env:LARP_FSR_PATH = Find-Runtime 'fsr' 'amd_fidelityfx_loader_dx12.dll'
 $env:LARP_DLSS_PRESET = 'M'
 $env:LARP_RR_PRESET = 'default'
 $env:LARP_KEPT_MIPS_MB = '2048'
+# Add-ons owned, the same as the launcher's two switches "Ultimate Edition" and "Vice City Pack".
+# Delete this line if you do not own them.
+$env:LARP_OWNED = '9PN4LLBR8RCH,9PLVSSH8849X'
 if ($bindings -ne '') { $env:LARP_MNK_BINDINGS = $bindings }
 if (-not $NoWeatherFix) { $env:LARP_WEATHER_FIX = '1' }
 
@@ -763,6 +768,7 @@ exit $p.ExitCode
         Write-Host "Start the game with play.cmd in $dir" -ForegroundColor Yellow
         Say 'Set in settings.ini: DLSS at native resolution (no upscaling), Ray Reconstruction on, DLSS frame generation 6x,'
         Say 'Reflex boost, Frame Warp on, motion blur off. All of it can be changed in the game: F10, Picture.'
+        Say 'play.cmd marks the Ultimate Edition and Vice City Pack add-ons as owned (the LARP_OWNED line in launch.ps1).'
         Say "Got a shader zip? With the game closed, put its pipelines and shaders folders into: $playCache"
         Say "The $($P.Name) launcher still works too, with its own start settings."
     } else {

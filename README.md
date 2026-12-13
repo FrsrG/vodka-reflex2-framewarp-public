@@ -71,7 +71,8 @@ It finds your Whiskey folder (or asks for it) and:
   Frame Warp on, motion blur off, aim vignette off;
 - writes `play.cmd` and `launch.ps1` into the Whiskey folder. **Start the game with `play.cmd`**: 60 fps game
   rate, borderless at your screen's resolution, PlayStation button prompts, the built-in weather fix, DLSS
-  preset M. Your saves, key bindings and shader cache stay where the launcher had them (it prints the folders).
+  preset M, and the Ultimate Edition and Vice City Pack add-ons marked as owned, the same as the launcher's
+  two switches for them (delete the `LARP_OWNED` line in `launch.ps1` if you do not own them). Your saves, key bindings and shader cache stay where the launcher had them (it prints the folders).
 
 Everything it sets can be changed in the game with F10. Frame generation above 2x needs an RTX 50 card; on
 another card pick a lower one in F10. It needs the DLSS and Streamline runtime files your launcher downloads
