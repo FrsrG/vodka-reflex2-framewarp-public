@@ -6,9 +6,17 @@ measured on one PC. This is a setup guide and test notes, not a mod: nothing her
 **Smearing, ghosting or bands at the top and bottom with frame generation?** No setting fixes that on stock
 VODKA. See [FIX-SMEARING.md](FIX-SMEARING.md) for the patched build and how to move to it with your saves.
 
-## One-command setup (works with the VODKA launcher)
+## One-click setup (works with the VODKA launcher)
 
-For VODKA v0.7.0, if you play through `vodka-launcher.exe`. Close the game and the launcher, open PowerShell and run:
+For VODKA v0.7.0, if you play through `vodka-launcher.exe`. Close the game and the launcher, then:
+
+**Download [vodka-fw-setup.exe](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/latest/download/vodka-fw-setup.exe) and run it.**
+Everything it needs is packed inside (the patched `vodka.exe` and `nvngx_latewarp.dll`), so it downloads nothing
+and asks for no sign-in. It finds your VODKA folder, or opens a window to pick it. Run it again and type `U` to undo.
+It is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**, then
+**Run anyway**. Its source is in [`setup/`](setup/), and the release lists its SHA-256.
+
+Or do the same from PowerShell, without downloading an exe:
 
 ```powershell
 irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1 | iex
