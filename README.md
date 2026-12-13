@@ -3,6 +3,9 @@
 How to turn on the experimental NVIDIA Reflex 2 Frame Warp that VODKA v0.6.0 has built in, and what it
 measured on one PC. This is a setup guide and test notes, not a mod: nothing here changes VODKA.
 
+**Smearing, ghosting or bands at the top and bottom with frame generation?** No setting fixes that on stock
+VODKA. See [FIX-SMEARING.md](FIX-SMEARING.md) for the patched build and how to move to it with your saves.
+
 You need one NVIDIA file, `nvngx_latewarp.dll`. The quickest way is straight from Steam in a few seconds,
 without installing THE FINALS: see [Get the DLL from Steam](#get-the-dll-from-steam-without-installing-the-finals).
 
@@ -153,7 +156,7 @@ Build 4 of `vodka-fw.exe` on VODKA v0.7.0 (`ad61e45`) has four fixes for Frame W
 
 The installer's `play.cmd` sets both `LARP_FRAME_WARP_ORBIT=0` and `LARP_FRAME_WARP_PITCH=0`.
 
-Install: `irm https://raw.githubusercontent.com/tomk134/vodka-fw/main/install.ps1 | iex`
+How to install it next to your current VODKA and keep your saves: [FIX-SMEARING.md](FIX-SMEARING.md).
 
 ## The warp limit and ghosting
 
