@@ -23,7 +23,9 @@
       -Reach <value>       the most the warp turns a frame in degrees (1.0, 1.5, 1.9, 2.5, 3.0 or 4.0; 1.9 unless set)
                            All of these can also be changed in the game: F10, Picture.
       -Experimental        no longer needed (build 11 is the release); accepted and ignored.
-      -Preset tomk134      Whiskey only: the author's whole setup. Besides the patched exe it writes these to
+      -Preset tomk134      Whiskey only: the author's whole setup. It installs Whiskey build 12 (build 11 plus the
+                           fix for coloured outlines at water) and gets the Ray Reconstruction DLL from NVIDIA
+                           when it is missing. Besides the patched exe it writes these to
                            settings.ini: DLSS at native resolution (no upscaling) with Ray Reconstruction, DLSS
                            frame generation 6x, Reflex boost, Frame Warp on, motion blur off; and it puts play.cmd
                            and launch.ps1 in the Whiskey folder, which start the game the same way (60 fps game
@@ -422,6 +424,11 @@ function Invoke-VodkaFwSetup {
 
     $FwUrl = $P.Url
     $FwSha = $P.Sha
+    if ($Preset -ne '') {
+        # The preset takes Whiskey build 12: build 11 plus the fix for the coloured outlines at water.
+        $FwUrl = 'https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/download/whiskey-0.1.1-fw12/whiskey-fw.exe'
+        $FwSha = 'A3CB04CAB1F449D0B0A51B78A8866112C44035F20ED1D7A4F50F9A8D8E678C67'
+    }
 
     # A portable launcher keeps its settings beside itself, otherwise in %APPDATA%\<the launcher's own folder>.
     $config = Read-LauncherConfig (Join-Path $dir 'launcher-config.json')
@@ -741,6 +748,24 @@ exit $p.ExitCode
             Good "Game: $gameDir"
             Good "Saves and settings: $playData"
             Good "Shader cache: $playCache"
+            # Ray Reconstruction's DLL is not among the runtime files Whiskey's own download fetches unless
+            # asked: it is taken from NVIDIA's DLSS repository, the file and hash Whiskey's get-runtimes.ps1 names.
+            $rr = Join-Path $dlss 'nvngx_dlssd.dll'
+            $rrInGame = Join-Path (Join-Path (Join-Path $gameDir 'bin') 'dlss') 'nvngx_dlssd.dll'
+            if (-not (Test-Path -LiteralPath $rr -PathType Leaf) -and -not (Test-Path -LiteralPath $rrInGame -PathType Leaf)) {
+                try {
+                    $rrNew = Join-Path $temp 'nvngx_dlssd.dll'
+                    Say '   Ray Reconstruction: nvngx_dlssd.dll is missing. Downloading it from NVIDIA (about 48 MB)...'
+                    Invoke-WebRequest -Uri 'https://github.com/NVIDIA/DLSS/raw/9981c6350dc58c0ce21f024fd65e31e851c31689/lib/Windows_x86_64/rel/nvngx_dlssd.dll' -OutFile $rrNew -UseBasicParsing
+                    $got = Get-Sha $rrNew
+                    if ($got -ne 'B49435AE346F227FEAFE7BBE937D88277EA0EE7323975EC06488F377FDB46CEE') { throw "not the expected file (SHA-256 $got)" }
+                    if (-not (Test-NvidiaSigned $rrNew)) { throw 'not signed by NVIDIA' }
+                    Copy-Item -LiteralPath $rrNew -Destination $rr -Force
+                    Good "Ray Reconstruction DLL installed (signed by NVIDIA): $rr"
+                } catch {
+                    Warn "Could not get nvngx_dlssd.dll (Ray Reconstruction download): $($_.Exception.Message)"
+                }
+            }
             foreach ($need in @(@('dlss', 'nvngx_dlss.dll', 'DLSS'), @('dlss', 'nvngx_dlssd.dll', 'DLSS Ray Reconstruction'), @('streamline', 'sl.interposer.dll', 'DLSS frame generation (Streamline)'))) {
                 $beside = Join-Path (Join-Path $dir $need[0]) $need[1]
                 $inGame = Join-Path (Join-Path (Join-Path $gameDir 'bin') $need[0]) $need[1]

@@ -65,7 +65,13 @@ irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/mai
 
 It finds your Whiskey folder (or asks for it) and:
 
-- puts the patched build 11 `whiskey.exe` and `nvngx_latewarp.dll` in place, as the normal setup does;
+- puts the patched `whiskey.exe` and `nvngx_latewarp.dll` in place, as the normal setup does. Here it is
+  **build 12**: build 11 plus the fix for red, blue or purple outlines around plants and shores seen against
+  water (a [pre-release](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/whiskey-0.1.1-fw12);
+  the normal setup stays on build 11);
+- downloads **`nvngx_dlssd.dll` (Ray Reconstruction)** from NVIDIA's DLSS repository when it is missing,
+  checked by its SHA-256 and NVIDIA's signature. Whiskey's own runtime download leaves that file out, and
+  without it the game runs with no Ray Reconstruction;
 - writes these to `settings.ini` (a copy of yours is kept as `settings.ini.before-fw`): **DLSS at native
   resolution, so no upscaling, with Ray Reconstruction on**, DLSS frame generation 6x, Reflex boost, Reflex 2
   Frame Warp on, motion blur off, aim vignette off;
@@ -73,6 +79,8 @@ It finds your Whiskey folder (or asks for it) and:
   rate, borderless at your screen's resolution, PlayStation button prompts, the built-in weather fix, DLSS
   preset M, and the Ultimate Edition and Vice City Pack add-ons marked as owned, the same as the launcher's
   two switches for them (delete the `LARP_OWNED` line in `launch.ps1` if you do not own them). Your saves, key bindings and shader cache stay where the launcher had them (it prints the folders).
+
+Already ran it? Run the same line again: it updates the exe to build 12 and adds the missing DLL.
 
 Everything it sets can be changed in the game with F10. Frame generation above 2x needs an RTX 50 card; on
 another card pick a lower one in F10. It needs the DLSS and Streamline runtime files your launcher downloads
