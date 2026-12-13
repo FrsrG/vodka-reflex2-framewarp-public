@@ -1,14 +1,19 @@
-// vodka-fw-setup.exe: Reflex 2 Frame Warp + smearing fix for VODKA v0.7.0, set up so the normal
-// VODKA launcher uses it. Everything it needs is packed inside; it downloads nothing.
+// vodka-fw-setup.exe: Reflex 2 Frame Warp + smearing fix for VODKA v0.7.0 or Whiskey v0.1.1 (experimental
+// build 10), set up so the normal launcher uses it. Everything it needs is packed inside; it downloads nothing.
 //
-// What it changes, all in the existing VODKA folder and the current Windows user:
-//   1. vodka.exe                -> the patched build (the original is kept as vodka-stock.exe)
+// What it changes, all in the existing VODKA or Whiskey folder and the current Windows user:
+//   1. vodka.exe / whiskey.exe  -> the patched build (the original is kept as vodka-stock.exe / whiskey-stock.exe)
 //   2. dlss\nvngx_latewarp.dll  (only if a valid NVIDIA-signed one is not there already)
 //   3. settings.ini             -> frame_warp = on under [picture] (a copy is kept as settings.ini.before-fw)
 // Since build 5 the fix needs no environment variables; the three LARP_FRAME_WARP_* user variables an
 // older run of this setup made are removed.
 //
-// Options:  vodka-fw-setup.exe [folder] [--uninstall] [--install] [--no-pause]
+// Options:  vodka-fw-setup.exe [folder] [--vodka | --whiskey] [--ahead <value>] [--reach <value>]
+//                               [--uninstall] [--install] [--no-pause]
+//   --vodka / --whiskey   which one to set up; left out, it is found by itself, and asked for if neither is found
+//   --ahead <value>       draw ahead, written to settings.ini: off, 0.4, 0.7, 1.0, 1.5 or 2.0 (0.7 unless set)
+//   --reach <value>       the most the warp turns a frame, in degrees: 1.0, 1.5, 1.9, 2.5, 3.0 or 4.0 (1.9 unless set)
+//   Both are also in the game: F10, Picture.
 // Build:    see build.ps1 (the .NET Framework C# compiler that ships with Windows).
 using System;
 using System.Collections.Generic;
@@ -24,19 +29,45 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("VODKA Frame Warp + smearing fix setup")]
+[assembly: AssemblyTitle("VODKA and Whiskey Frame Warp + smearing fix setup")]
 [assembly: AssemblyProduct("vodka-fw-setup")]
-[assembly: AssemblyVersion("0.7.0.5")]
-[assembly: AssemblyFileVersion("0.7.0.5")]
+[assembly: AssemblyVersion("0.7.0.10")]
+[assembly: AssemblyFileVersion("0.7.0.10")]
 
 static class Program
 {
-    const string VodkaCommit = "ad61e45";   // VODKA v0.7.0
-    const string VodkaName = "v0.7.0";
-    const string FwSha = "F4B5C94C18105FAF4575EA7F7A7E898479F20A45EEF113304BF6264DCB93ABBD";
+    // What is set up: VODKA, or Whiskey (a fork built on VODKA v0.7.0). Each has its own exe, launcher and
+    // launcher settings folder; the patched builds come from the same source changes.
+    sealed class Product
+    {
+        public string Name, Version, Exe, Launcher, Stock, Marker, StockStart, Patched, Base, Resource, Sha;
+        public string[] Processes;
+    }
+
+    static readonly Product Vodka = new Product
+    {
+        Name = "VODKA", Version = "v0.7.0", Exe = "vodka.exe", Launcher = "vodka-launcher.exe", Stock = "vodka-stock.exe",
+        Marker = "VODKA-BUILD-ID", StockStart = "ad61e45", Patched = "-fw-", Base = "app.skuza.vodka",
+        Resource = "vodka-fw.exe.gz", Sha = "077758F18BB44422F0E5BE21C6749DD97EF5F2682C50C1B606091435D0D8539F",
+        Processes = new string[] { "vodka", "vodka-launcher", "vodka-fw" },
+    };
+
+    static readonly Product Whiskey = new Product
+    {
+        Name = "Whiskey", Version = "v0.1.1", Exe = "whiskey.exe", Launcher = "whiskey-launcher.exe", Stock = "whiskey-stock.exe",
+        Marker = "WHISKEY-BUILD-ID", StockStart = "a0ffb059b5ea", Patched = @"^whiskey-0\.1\.1-fw", Base = "app.whiskey.launcher",
+        Resource = "whiskey-fw.exe.gz", Sha = "57C491D72CC0BD6915EA5FB6BC1E3EE29F7B887B72ECA8702A83D9F072DE1FBE",
+        Processes = new string[] { "whiskey", "whiskey-launcher" },
+    };
+
+    // The one this run sets up.
+    static Product P = Vodka;
+
+    static readonly string[] AheadValues = new string[] { "off", "0.4", "0.7", "1.0", "1.5", "2.0" };
+    static readonly string[] ReachValues = new string[] { "1.0", "1.5", "1.9", "2.5", "3.0", "4.0" };
+
     const string DllSha = "4CD075C1602458F731480DB39C8C84965FB15C36E77C5ECC3304A6C199A893D2";
     const string TitleId = "7952987A";
-    const string FwResource = "vodka-fw.exe.gz";
     const string DllResource = "nvngx_latewarp.dll.gz";
 
     // Set by this setup up to build 4. Build 5 has them built in, so they are only removed now.
@@ -59,7 +90,12 @@ static class Program
 
     static string LauncherBase
     {
-        get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "app.skuza.vodka"); }
+        get { return BaseOf(P); }
+    }
+
+    static string BaseOf(Product product)
+    {
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), product.Base);
     }
 
     // ------------------------------------------------------------------ console
@@ -113,49 +149,72 @@ static class Program
         string given = "";
         bool uninstall = false;
         bool forceInstall = false;
-        foreach (string arg in args)
+        Product asked = null;
+        string ahead = "";
+        string reach = "";
+        const string options = "Options: [folder] --vodka --whiskey --ahead <value> --reach <value> --uninstall --install --no-pause";
+        for (int i = 0; i < args.Length; i++)
         {
+            string arg = args[i];
             if (arg.Equals("--uninstall", StringComparison.OrdinalIgnoreCase) || arg.Equals("-Uninstall", StringComparison.OrdinalIgnoreCase)) uninstall = true;
             else if (arg.Equals("--install", StringComparison.OrdinalIgnoreCase)) forceInstall = true;
             else if (arg.Equals("--no-pause", StringComparison.OrdinalIgnoreCase)) { }
-            else if (arg.StartsWith("--", StringComparison.Ordinal)) throw new Exception("Unknown option " + arg + ". Options: [folder] --uninstall --install --no-pause");
+            else if (arg.Equals("--vodka", StringComparison.OrdinalIgnoreCase)) asked = Vodka;
+            else if (arg.Equals("--whiskey", StringComparison.OrdinalIgnoreCase) || arg.Equals("--whisky", StringComparison.OrdinalIgnoreCase)) asked = Whiskey;
+            else if (arg.Equals("--ahead", StringComparison.OrdinalIgnoreCase) || arg.Equals("--reach", StringComparison.OrdinalIgnoreCase))
+            {
+                if (i + 1 >= args.Length) throw new Exception(arg + " needs a value. " + options);
+                string value = args[++i].Trim().ToLowerInvariant();
+                if (arg.Equals("--ahead", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (value == "0") value = "off";
+                    if (Array.IndexOf(AheadValues, value) < 0) throw new Exception("--ahead is one of " + string.Join(", ", AheadValues) + ", not '" + value + "'.");
+                    ahead = value;
+                }
+                else
+                {
+                    if (Array.IndexOf(ReachValues, value) < 0) throw new Exception("--reach is one of " + string.Join(", ", ReachValues) + ", not '" + value + "'.");
+                    reach = value;
+                }
+            }
+            else if (arg.StartsWith("--", StringComparison.Ordinal)) throw new Exception("Unknown option " + arg + ". " + options);
             else given = arg;
         }
 
         Say("");
-        Say("Reflex 2 Frame Warp + smearing fix for VODKA " + VodkaName + " (launcher setup)");
+        Say("Reflex 2 Frame Warp + smearing fix for VODKA v0.7.0 and Whiskey v0.1.1, experimental build 10 (launcher setup)");
 
-        Step("Finding your VODKA folder");
-        string dir = FindVodkaFolder(given);
-        string exe = Path.Combine(dir, "vodka.exe");
-        string stockCopy = Path.Combine(dir, "vodka-stock.exe");
-        Good(dir);
-        if (!File.Exists(Path.Combine(dir, "vodka-launcher.exe")))
+        Step("Finding your VODKA or Whiskey folder");
+        string dir = FindInstall(given, asked);
+        string exe = Path.Combine(dir, P.Exe);
+        string stockCopy = Path.Combine(dir, P.Stock);
+        Good(P.Name + ": " + dir);
+        if (!File.Exists(Path.Combine(dir, P.Launcher)))
         {
-            Warn("vodka-launcher.exe is not in this folder. The fix is installed anyway, but check this is the folder you play from.");
+            Warn(P.Launcher + " is not in this folder. The fix is installed anyway, but check this is the folder you play from.");
         }
         AssertNotRunning(dir);
 
-        // A portable launcher keeps its settings beside itself, otherwise in %APPDATA%\app.skuza.vodka.
+        // A portable launcher keeps its settings beside itself, otherwise in %APPDATA%\<the launcher's own folder>.
         Dictionary<string, string> config = ReadLauncherPaths(Path.Combine(dir, "launcher-config.json"));
         if (config == null) config = ReadLauncherPaths(Path.Combine(LauncherBase, "launcher-config.json"));
         string savedExe = ConfigPath(config, "larpExe");
         if (savedExe != "" && File.Exists(savedExe) && !SamePath(savedExe, exe))
         {
             Warn("Your launcher is set to start another file: " + Path.GetFullPath(savedExe));
-            Warn("This setup changes " + exe + ". In the launcher, Settings -> Game & Paths, pick that vodka.exe.");
+            Warn("This setup changes " + exe + ". In the launcher, Settings -> Game & Paths, pick that " + P.Exe + ".");
         }
 
         string build = GetBuildId(exe);
-        bool patched = build.Contains("-fw-");
-        bool current = patched && Sha256File(exe) == FwSha;
+        bool patched = Regex.IsMatch(build, P.Patched);
+        bool current = patched && Sha256File(exe) == P.Sha;
 
         if (!uninstall && !forceInstall && current && File.Exists(stockCopy) && !Console.IsInputRedirected)
         {
             Say("");
             Say("The fix is already installed here.");
             Say("  Enter      = set everything up again (repair)");
-            Say("  U + Enter  = uninstall (put the original vodka.exe back)");
+            Say("  U + Enter  = uninstall (put the original " + P.Exe + " back)");
             Console.Write("> ");
             string answer = Console.ReadLine();
             if (answer != null && answer.Trim().Equals("u", StringComparison.OrdinalIgnoreCase)) uninstall = true;
@@ -168,40 +227,40 @@ static class Program
         }
 
         // ---- check before changing anything
-        Step("Checking your VODKA version");
+        Step("Checking your " + P.Name + " version");
         if (build == "")
         {
-            throw new Exception("vodka.exe in " + dir + " has no build id, so it is not a VODKA build this fix knows. Nothing was changed.");
+            throw new Exception(P.Exe + " in " + dir + " has no build id, so it is not a " + P.Name + " build this fix knows. Nothing was changed.");
         }
-        if (!build.StartsWith(VodkaCommit, StringComparison.Ordinal))
+        if (!patched && !build.StartsWith(P.StockStart, StringComparison.Ordinal))
         {
-            throw new Exception("This fix is made for VODKA " + VodkaName + ", and yours is another version (build " + build + "). Update VODKA to " + VodkaName
-                + " in the launcher and run this again. If yours is newer than " + VodkaName + ", the fix has not been moved to it yet. Nothing was changed.");
+            throw new Exception("This fix is made for " + P.Name + " " + P.Version + ", and yours is another version (build " + build + "). Update " + P.Name + " to " + P.Version
+                + " in the launcher and run this again. If yours is newer than " + P.Version + ", the fix has not been moved to it yet. Nothing was changed.");
         }
-        if (current) Good("vodka.exe is already the patched build (" + build + ").");
-        else if (patched) Good("vodka.exe is an older patched build (" + build + "); it will be replaced by the newest.");
-        else Good("Original VODKA " + VodkaName + " (build " + build + ").");
+        if (current) Good(P.Exe + " is already the patched build (" + build + ").");
+        else if (patched) Good(P.Exe + " is another patched build (" + build + "); it will be replaced by build 10.");
+        else Good("Original " + P.Name + " " + P.Version + " (build " + build + ").");
 
-        byte[] fw = Unpack(FwResource);
-        if (Sha256Bytes(fw) != FwSha) throw new Exception("The patched vodka.exe packed in this setup is damaged. Download the setup again. Nothing was changed.");
+        byte[] fw = Unpack(P.Resource);
+        if (Sha256Bytes(fw) != P.Sha) throw new Exception("The patched " + P.Exe + " packed in this setup is damaged. Download the setup again. Nothing was changed.");
         byte[] dllBytes = Unpack(DllResource);
         if (Sha256Bytes(dllBytes) != DllSha) throw new Exception("The nvngx_latewarp.dll packed in this setup is damaged. Download the setup again. Nothing was changed.");
 
-        // ---- 1. the patched vodka.exe
-        Step("Patched vodka.exe");
+        // ---- 1. the patched exe
+        Step("Patched " + P.Exe);
         if (!current)
         {
             if (!patched)
             {
                 File.Copy(exe, stockCopy, true);
-                Good("Your original was saved as vodka-stock.exe.");
+                Good("Your original was saved as " + P.Stock + ".");
             }
             else if (!File.Exists(stockCopy))
             {
-                Warn("No vodka-stock.exe to keep: the original was already replaced before this run.");
+                Warn("No " + P.Stock + " to keep: the original was already replaced before this run.");
             }
             WriteFile(exe, fw);
-            Good("vodka.exe is now the patched build (" + GetBuildId(exe) + ").");
+            Good(P.Exe + " is now the patched build (" + GetBuildId(exe) + ").");
         }
         else
         {
@@ -210,7 +269,7 @@ static class Program
 
         // ---- 2. nvngx_latewarp.dll
         Step("nvngx_latewarp.dll (NVIDIA Reflex 2)");
-        // The launcher uses dlss\ beside vodka.exe when DLSS is there, else <game folder>\bin\dlss.
+        // The launcher uses dlss\ beside the exe when DLSS is there, else <game folder>\bin\dlss.
         List<string> dlssDirs = new List<string>();
         dlssDirs.Add(Path.Combine(dir, "dlss"));
         string gameDir = ConfigPath(config, "gameDir");
@@ -265,12 +324,20 @@ static class Program
         {
             try
             {
-                if (SetFrameWarpOn(file)) Good("Turned on in " + file); else Good("Already on in " + file);
+                List<string[]> wanted = new List<string[]>();
+                wanted.Add(new string[] { "frame_warp", "on" });
+                if (ahead != "") wanted.Add(new string[] { "frame_warp_ahead", ahead });
+                if (reach != "") wanted.Add(new string[] { "frame_warp_reach", reach });
+                foreach (string[] pair in wanted)
+                {
+                    if (SetPictureValue(file, pair[0], pair[1])) Good(pair[0] + " = " + pair[1] + " set in " + file);
+                    else Good(pair[0] + " = " + pair[1] + " already in " + file);
+                }
                 settingsDone = true;
             }
             catch (Exception error)
             {
-                Warn("Could not change " + file + " (SetFrameWarpOn): " + error.Message);
+                Warn("Could not change " + file + " (SetPictureValue): " + error.Message);
             }
         }
         if (!settingsDone)
@@ -285,38 +352,39 @@ static class Program
 
         Say("");
         Colored(ConsoleColor.Green, "Done.");
-        Say("Play as usual: open the VODKA launcher and press Play. Frame generation can stay on.");
+        Say("Play as usual: open the " + P.Name + " launcher and press Play. Frame generation can stay on.");
         Say("In the game press F10 and turn the camera: the overlay should say \"NVIDIA Reflex 2 (NGX)\".");
+        Say("Frame Warp, draw ahead and reach are in F10 under Picture, where they can be changed while you play.");
         Say("");
-        Say("After you update VODKA in the launcher, vodka.exe is the original again: run this once more (the fix is for " + VodkaName + ").");
+        Say("After you update " + P.Name + " in the launcher, " + P.Exe + " is the original again: run this once more (the fix is for " + P.Version + ").");
         Say("To undo everything, run this again and type U, or run it with --uninstall.");
         return 0;
     }
 
     static void Uninstall(string exe, string stockCopy)
     {
-        Step("Putting the original vodka.exe back");
+        Step("Putting the original " + P.Exe + " back");
         if (File.Exists(stockCopy))
         {
             File.Copy(stockCopy, exe, true);
             File.Delete(stockCopy);
-            Good("vodka.exe is the original again (build " + GetBuildId(exe) + ").");
+            Good(P.Exe + " is the original again (build " + GetBuildId(exe) + ").");
         }
         else
         {
-            Warn("No vodka-stock.exe here, so vodka.exe was left as it is. Reinstall or repair VODKA from its launcher to get the original.");
+            Warn("No " + P.Stock + " here, so " + P.Exe + " was left as it is. Reinstall or repair " + P.Name + " from its launcher to get the original.");
         }
         Step("Removing the Frame Warp environment variables of older setups");
         RemoveOldEnvVars();
         Say("");
-        Say("Done. nvngx_latewarp.dll and the frame_warp line in settings.ini were left in place; they do nothing harmful.");
-        Say("With frame generation on, the original VODKA now skips Frame Warp again.");
+        Say("Done. nvngx_latewarp.dll and the frame_warp lines in settings.ini were left in place; they do nothing harmful.");
+        Say("With frame generation on, the original " + P.Name + " now skips Frame Warp again.");
     }
 
     // ------------------------------------------------------------------ finding the install
 
-    // Accepts a folder, or a path to vodka.exe / vodka-launcher.exe. Returns the folder holding vodka.exe, or "".
-    static string ResolveFolder(string given)
+    // Accepts a folder, or a path to the exe or its launcher. Returns the folder holding the exe, or "".
+    static string ResolveFolder(string given, string exeName)
     {
         if (given == null) return "";
         string clean = given.Trim().Trim('"').Trim('\'');
@@ -326,7 +394,7 @@ static class Program
             if (File.Exists(clean)) clean = Path.GetDirectoryName(Path.GetFullPath(clean));
             if (!Directory.Exists(clean)) return "";
             string full = Path.GetFullPath(clean);
-            return File.Exists(Path.Combine(full, "vodka.exe")) ? full : "";
+            return File.Exists(Path.Combine(full, exeName)) ? full : "";
         }
         catch (Exception error)
         {
@@ -335,43 +403,71 @@ static class Program
         }
     }
 
-    static string FindVodkaFolder(string given)
+    // Finds the folder and sets P to the product it holds: the one asked for, else whichever is found.
+    static string FindInstall(string given, Product asked)
     {
+        Product[] products = asked != null ? new Product[] { asked } : new Product[] { Vodka, Whiskey };
+        List<string> exeNames = new List<string>();
+        foreach (Product product in products) exeNames.Add(product.Exe);
+        string names = string.Join(" or ", exeNames.ToArray());
         string dir;
         if (given != "")
         {
-            dir = ResolveFolder(given);
-            if (dir == "") throw new Exception("No vodka.exe in '" + given + "'. Give the folder that holds vodka-launcher.exe and vodka.exe.");
-            return dir;
-        }
-        dir = ResolveFolder(AppDomain.CurrentDomain.BaseDirectory);
-        if (dir != "") return dir;
-        dir = ResolveFolder(Environment.CurrentDirectory);
-        if (dir != "") return dir;
-        dir = ResolveFolder(ConfigPath(ReadLauncherPaths(Path.Combine(LauncherBase, "launcher-config.json")), "larpExe"));
-        if (dir != "") return dir;
-        foreach (string name in new string[] { "vodka-launcher", "vodka" })
-        {
-            foreach (Process process in Process.GetProcessesByName(name))
+            foreach (Product product in products)
             {
-                dir = ResolveFolder(ProcessPath(process));
-                if (dir != "") return dir;
+                dir = ResolveFolder(given, product.Exe);
+                if (dir != "") { P = product; return dir; }
+            }
+            throw new Exception("No " + names + " in '" + given + "'. Give the folder that holds the launcher and the exe.");
+        }
+        foreach (string place in new string[] { AppDomain.CurrentDomain.BaseDirectory, Environment.CurrentDirectory })
+        {
+            foreach (Product product in products)
+            {
+                dir = ResolveFolder(place, product.Exe);
+                if (dir != "") { P = product; return dir; }
+            }
+        }
+        foreach (Product product in products)
+        {
+            dir = ResolveFolder(ConfigPath(ReadLauncherPaths(Path.Combine(BaseOf(product), "launcher-config.json")), "larpExe"), product.Exe);
+            if (dir != "") { P = product; return dir; }
+        }
+        foreach (Product product in products)
+        {
+            foreach (string name in product.Processes)
+            {
+                foreach (Process process in Process.GetProcessesByName(name))
+                {
+                    dir = ResolveFolder(ProcessPath(process), product.Exe);
+                    if (dir != "") { P = product; return dir; }
+                }
             }
         }
 
-        Say("   Could not find it by itself. A window opens: pick the folder that holds vodka-launcher.exe.");
+        P = products[0];
+        if (products.Length > 1)
+        {
+            Say("   Could not find a VODKA or Whiskey folder by itself. Which one do you play?");
+            Say("     1 = VODKA      2 = Whiskey");
+            Console.Write("   Type 1 or 2, then Enter > ");
+            string which = Console.ReadLine();
+            which = which == null ? "" : which.Trim();
+            if (which == "2") P = Whiskey;
+            else if (which != "1") throw new Exception("That was neither 1 nor 2. Run this again. Nothing was changed.");
+        }
+        Say("   A window opens: pick the folder that holds " + P.Launcher + ".");
         using (FolderBrowserDialog dialog = new FolderBrowserDialog())
         {
-            dialog.Description = "Pick your VODKA folder (the one with vodka-launcher.exe and vodka.exe)";
+            dialog.Description = "Pick your " + P.Name + " folder (the one with " + P.Launcher + " and " + P.Exe + ")";
             dialog.ShowNewFolderButton = false;
             if (dialog.ShowDialog() != DialogResult.OK) throw new Exception("No folder was picked. Nothing was changed.");
-            dir = ResolveFolder(dialog.SelectedPath);
-            if (dir == "") throw new Exception("No vodka.exe in '" + dialog.SelectedPath + "'. Run this again and pick the folder with vodka-launcher.exe. Nothing was changed.");
+            dir = ResolveFolder(dialog.SelectedPath, P.Exe);
+            if (dir == "") throw new Exception("No " + P.Exe + " in '" + dialog.SelectedPath + "'. Run this again and pick the folder with " + P.Launcher + ". Nothing was changed.");
             return dir;
         }
     }
 
-    // The path of a running process, or "" when Windows will not tell (for example one run as administrator).
     static string ProcessPath(Process process)
     {
         try
@@ -394,7 +490,7 @@ static class Program
     {
         string root = folder.TrimEnd('\\') + "\\";
         List<string> busy = new List<string>();
-        foreach (string name in new string[] { "vodka", "vodka-launcher", "vodka-fw" })
+        foreach (string name in P.Processes)
         {
             foreach (Process process in Process.GetProcessesByName(name))
             {
@@ -408,7 +504,7 @@ static class Program
         }
         if (busy.Count > 0)
         {
-            throw new Exception("Close the game and the VODKA launcher first (" + string.Join(", ", busy.ToArray()) + " is running), then run this again.");
+            throw new Exception("Close the game and the " + P.Name + " launcher first (" + string.Join(", ", busy.ToArray()) + " is running), then run this again.");
         }
     }
 
@@ -472,7 +568,7 @@ static class Program
     static string GetBuildId(string file)
     {
         string text = Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(file));
-        Match found = Regex.Match(text, "VODKA-BUILD-ID:([^;]{1,80});");
+        Match found = Regex.Match(text, Regex.Escape(P.Marker) + ":([^;]{1,80});");
         return found.Success ? found.Groups[1].Value : "";
     }
 
@@ -502,8 +598,8 @@ static class Program
         }
     }
 
-    // Returns true when the file was changed, false when frame_warp was already on.
-    static bool SetFrameWarpOn(string file)
+    // Sets name = value under [picture]. Returns true when the file was changed, false when it was so already.
+    static bool SetPictureValue(string file, string name, string value)
     {
         string text = File.ReadAllText(file);
         string newline = text.Contains("\r\n") ? "\r\n" : "\n";
@@ -529,7 +625,7 @@ static class Program
             while (lines.Count > 0 && lines[lines.Count - 1].Trim() == "") lines.RemoveAt(lines.Count - 1);
             if (lines.Count > 0) lines.Add("");
             lines.Add("[picture]");
-            lines.Add("frame_warp = on");
+            lines.Add(name + " = " + value);
             lines.Add("");
         }
         else
@@ -537,18 +633,18 @@ static class Program
             int at = -1;
             for (int i = start + 1; i < end; i++)
             {
-                if (Regex.IsMatch(lines[i], @"^\s*frame_warp\s*=", RegexOptions.IgnoreCase)) { at = i; break; }
+                if (Regex.IsMatch(lines[i], @"^\s*" + Regex.Escape(name) + @"\s*=", RegexOptions.IgnoreCase)) { at = i; break; }
             }
             if (at >= 0)
             {
-                if (Regex.IsMatch(lines[at], @"^\s*frame_warp\s*=\s*on\s*(;.*)?$", RegexOptions.IgnoreCase)) return false;
-                lines[at] = "frame_warp = on";
+                if (Regex.IsMatch(lines[at], @"^\s*" + Regex.Escape(name) + @"\s*=\s*" + Regex.Escape(value) + @"\s*(;.*)?$", RegexOptions.IgnoreCase)) return false;
+                lines[at] = name + " = " + value;
             }
             else
             {
                 int insert = end;
                 while (insert > start + 1 && lines[insert - 1].Trim() == "") insert--;
-                lines.Insert(insert, "frame_warp = on");
+                lines.Insert(insert, name + " = " + value);
             }
         }
 

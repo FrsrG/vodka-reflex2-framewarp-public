@@ -51,6 +51,74 @@ Then open the launcher and press Play as usual. In game, F10 should say "NVIDIA 
 Tested on stock VODKA v0.7.0 started from `vodka-launcher.exe`: the patched build loaded, Frame Warp ran with
 4x DLSS frame generation, and the undo put the original back. The Steam route was tested up to the QR sign-in.
 
+### Experimental: build 10, steady slow pans, VODKA or Whiskey, settings in F10
+
+A pre-release, [`v0.7.0-fw10-experimental`](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.0-fw10-experimental).
+It is for the reports of **micro jitter when panning slowly**, of the picture feeling **laggy on slow turns**, and
+of F10 sitting on **"calibrating camera..."** while walking with a controller.
+
+**What was wrong** (read from a 12,800-frame log of build 6 on one PC):
+
+- With a controller the warp had nothing to go on for 84 to 90% of slow and medium pan frames, and 42% of fast
+  ones. It learned a fixed "degrees per stick unit" and dropped it every time the game's camera did not follow
+  that number, which it rarely does: the game eases and speeds up its stick camera. So the warp switched on and
+  off, and F10 said "calibrating".
+- With a mouse on a slow pan there are only one or two counts between a frame and its warp. One count more or
+  less from frame to frame was 10% of the camera's own step at 5 degrees a second and 82% at 0.8 (simulated).
+- Without draw ahead (build 5) the warp ran a few milliseconds sooner or later after each frame's input, and
+  the shift it made went up and down with that.
+
+**What build 10 does:**
+
+- **Controller:** the turn is foretold from how fast the game's own camera is turning (smoothed over about a
+  quarter of a second on a slow pan, about a frame on a fast turn), scaled by how the stick is held now against
+  how it was held over the last frame. No calibration, so no "calibrating" with a stick. Letting go or pushing
+  the other way stops it at once.
+- **Mouse:** the speed is read over as many reports as make sixteen counts (up to 150 ms on a slow pan), and a
+  few counts since the frame are taken as that speed over an even time. Flicks still use the counts themselves.
+- **Stops and turn-arounds:** when you let go of the stick or push it the other way, the lead is taken back
+  as far as the camera's own last steps hide it, and the rest settles about twice as fast as before. Not
+  gone: when the game stops its camera dead within one frame, the picture is still seen to slide back for
+  about seven frames (up to 1 degree after a fast turn).
+- **Even timing** is used with draw ahead and without.
+- **Very slow turns** (under 4 degrees a second, fading to nothing under 1) are not foretold: a lead that small
+  cannot be seen, and its unevenness can.
+- **Settings in the game:** F10, Picture now lists *Reflex 2 Frame Warp* (on/off), *Frame Warp draw ahead*
+  (off, 0.4, 0.7, 1.0, 1.5, 2.0) and *Frame Warp reach* (the most the warp turns a frame: 1.0 to 4.0 degrees,
+  1.9 unless set; higher follows fast turns further and smears more at the edges). They are `frame_warp`,
+  `frame_warp_ahead` and `frame_warp_reach` in `settings.ini`.
+- **Frame generation up to 6x** (5x and 6x need a card and driver that offer them).
+- **Whiskey:** the same changes built on [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.1.
+
+**Install it** (close the game and the launcher first). The setup finds a VODKA or a Whiskey folder by itself
+and asks which one if it finds neither:
+
+```powershell
+# VODKA: -Experimental installs build 10 in place of build 5
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Experimental
+# Whiskey (it has only build 10)
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Target whiskey
+```
+
+Options: `-Target vodka` or `-Target whiskey`, `-Path 'D:\Games\...'`, `-Ahead 1.0`, `-Reach 2.5` (written to
+`settings.ini`), `-Uninstall`. Or download `vodka-whiskey-fw-setup.exe` from the release: it packs both builds,
+downloads nothing, and takes `--vodka`, `--whiskey`, `--ahead`, `--reach` and `--uninstall`. Run the script
+without `-Experimental` to go back to build 5 on VODKA, or with `-Uninstall` for the original.
+
+**About antivirus warnings:** the setup exe is not code-signed and carries two patched programs packed inside
+that it writes over another program's exe. Machine-learning antivirus engines flag that shape, Microsoft
+Defender among them (the build 5 setup was flagged by 9 of 69 engines on VirusTotal, all of them heuristic
+names). If you would rather not run it, use the PowerShell lines above, which are a readable script, or put the
+exe in place yourself.
+
+**What was tested:** both builds compile clean and the warp's unit tests pass; a simulation of the new
+predictor (29 frames a second, uneven frame and warp timing) gives a lead that changes by 0.2 to 2.5% of the
+camera's own step from frame to frame with a stick and 0.6% with a mouse at 5 and 15 degrees a second; both
+setups were run against scratch copies (install, settings, uninstall); the Whiskey build starts and loads the
+game on one PC (RTX 5070 Ti). **Not tested:** how it feels in play, any other PC or card, Linux. That is what
+this pre-release is for: if it is worse than build 5 or 6 for you, say so in an issue with your
+`%APPDATA%\Vodka\logs\play.log` (or Whiskey's) and what you play with.
+
 ### Experimental: draw ahead (build 6)
 
 Build 5 above is the one to use. Build 6 adds **draw ahead** on top of it and is a pre-release: it was tested on
