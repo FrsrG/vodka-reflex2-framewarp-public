@@ -47,6 +47,22 @@ Then open the launcher and press Play as usual. In game, F10 should say "NVIDIA 
 Tested on stock VODKA v0.7.0 started from `vodka-launcher.exe`: the patched build loaded, Frame Warp ran with
 4x DLSS frame generation, and the undo put the original back. The Steam route was tested up to the QR sign-in.
 
+### Linux (experimental)
+
+For VODKA v0.7.0 started with `linux/run.sh` (Proton or Wine). From the folder with `vodka.exe` and `linux/run.sh`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install-linux.sh | bash
+```
+
+It swaps in the patched `vodka.exe` (original kept as `vodka-stock.exe`), puts `nvngx_latewarp.dll` in `dlss/`, turns on
+`frame_warp` in `~/.local/share/vodka/data/7952987A/settings.ini`, and writes `linux/run-fw.sh`. Start the game with
+`bash linux/run-fw.sh` instead of `linux/run.sh`, with the same options. Undo: add `| bash -s -- --uninstall`.
+
+**Not tested on a Linux PC.** The script's steps were checked, but nobody has confirmed that NVIDIA's Frame Warp
+runs under Proton. Look for `frame warp (Reflex 2): NGX feature 15 created` in the terminal output; if it is missing,
+Frame Warp is not running on your setup. Please open an issue either way.
+
 You need one NVIDIA file, `nvngx_latewarp.dll`. The quickest way is straight from Steam in a few seconds,
 without installing THE FINALS: see [Get the DLL from Steam](#get-the-dll-from-steam-without-installing-the-finals).
 
