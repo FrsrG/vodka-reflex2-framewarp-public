@@ -9,6 +9,7 @@
       & ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Uninstall
       -Steam               get nvngx_latewarp.dll from Steam (DepotDownloader, QR sign-in) instead of the bundled copy
       -SteamUser <name>    same, signing in with your Steam name instead of the QR code (DepotDownloader asks the password)
+      -Experimental        install the experimental build 6 (draw ahead) instead of build 5; run without it to go back
 
   What it changes, all in your existing VODKA folder and your own Windows user:
     1. vodka.exe          -> the patched build (your original is kept as vodka-stock.exe)
@@ -22,7 +23,8 @@ param(
     [string]$Path = '',
     [switch]$Uninstall,
     [switch]$Steam,
-    [string]$SteamUser = ''
+    [string]$SteamUser = '',
+    [switch]$Experimental
 )
 
 function Invoke-VodkaFwSetup {
@@ -30,7 +32,8 @@ function Invoke-VodkaFwSetup {
         [string]$Path = '',
         [switch]$Uninstall,
         [switch]$Steam,
-        [string]$SteamUser = ''
+        [string]$SteamUser = '',
+        [switch]$Experimental
     )
 
     $ErrorActionPreference = 'Stop'
@@ -41,6 +44,11 @@ function Invoke-VodkaFwSetup {
     $VodkaName   = 'v0.7.0'
     $FwUrl  = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw5/vodka-fw.exe'
     $FwSha  = 'F4B5C94C18105FAF4575EA7F7A7E898479F20A45EEF113304BF6264DCB93ABBD'
+    if ($Experimental) {
+        # Build 6, experimental: build 5 plus draw ahead (see the README).
+        $FwUrl = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw6-experimental/vodka-fw.exe'
+        $FwSha = 'C0AB6F997E7DDDC01C79A63F9212A95DF4CE9964C0291744F28371ADB5567761'
+    }
     $DatUrl = 'https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/dlls/nvngx_latewarp.dat'
     $DatKey = 'vodkaframewarp'
     $DllSha = '4CD075C1602458F731480DB39C8C84965FB15C36E77C5ECC3304A6C199A893D2'
@@ -342,7 +350,7 @@ function Invoke-VodkaFwSetup {
             $alreadyPatched = $true
             Good "vodka.exe is already the patched build ($build)."
         } else {
-            Good "vodka.exe is an older patched build ($build); it will be replaced by the newest."
+            Good "vodka.exe is another patched build ($build); it will be replaced."
         }
     } else {
         Good "Original VODKA $VodkaName (build $build)."
@@ -479,7 +487,7 @@ function Invoke-VodkaFwSetup {
 }
 
 try {
-    Invoke-VodkaFwSetup -Path $Path -Uninstall:$Uninstall -Steam:$Steam -SteamUser $SteamUser
+    Invoke-VodkaFwSetup -Path $Path -Uninstall:$Uninstall -Steam:$Steam -SteamUser $SteamUser -Experimental:$Experimental
 } catch {
     Write-Host ''
     Write-Host "Stopped: $($_.Exception.Message)" -ForegroundColor Red

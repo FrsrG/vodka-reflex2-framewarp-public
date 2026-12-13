@@ -51,6 +51,66 @@ Then open the launcher and press Play as usual. In game, F10 should say "NVIDIA 
 Tested on stock VODKA v0.7.0 started from `vodka-launcher.exe`: the patched build loaded, Frame Warp ran with
 4x DLSS frame generation, and the undo put the original back. The Steam route was tested up to the QR sign-in.
 
+### Experimental: draw ahead (build 6)
+
+Build 5 above is the one to use. Build 6 adds **draw ahead** on top of it and is a pre-release: it was tested on
+one PC only. To try it, close the game and the launcher and run:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Experimental
+```
+
+To go back to build 5, run the normal PowerShell command again; `-Uninstall` puts the original
+back as before. By hand: take `vodka-fw.exe` from the
+[v0.7.0-fw6-experimental release](https://github.com/tomk134/vodka-fw/releases/tag/v0.7.0-fw6-experimental),
+rename it to `vodka.exe` and put it over yours (keep a copy). `vodka-fw-setup.exe` and the Linux script still
+install build 5.
+
+**How it works.** Frame Warp shifts the finished picture, just before it is shown, to where your newest camera input says the
+camera is by now. It may only shift a little (about 0.7 degrees on foot in third person at some 37 real frames
+a second), because a shift uncovers parts of the scene that were never drawn. In a fast turn the camera moves
+several degrees while a frame is made, so the warp makes up only a small part of the delay.
+
+Draw ahead works one step earlier:
+
+1. **Before the game draws a frame**, the build takes how fast you are turning (mouse counts over the last
+   8 to 40 ms, or the stick's position) and how long it will be until this frame is warped (measured, about
+   12 to 17 ms here), and turns the camera the frame is drawn with that far ahead, times 0.7.
+2. **Only the camera everything draws from is turned** (the game's shared camera, for the moment it is stored).
+   The camera the game itself keeps, which the next frame starts from, is left alone, so nothing drifts and the
+   character, the hair and the aim are all drawn from the same turned camera.
+3. **The turn is capped at what the warp can shift.** If the guess was wrong (you let go of the stick), the warp
+   can take the whole of it back, so the picture does not run past your input.
+4. **The warp then makes up only what is left** between the frame as drawn and your newest input. Drawn ahead
+   and warp add up, so the picture can lead the game's own camera by up to twice the warp's limit, and the
+   drawn-ahead half is a real render: it uncovers nothing and smears nothing.
+5. **The lead is built up and wound down gently.** It grows over about 50 ms and is taken back no faster than
+   the camera itself is still moving, so starting, stopping and reversing a turn do not show as a jump.
+
+**What it measured.** Measured on one PC (Ryzen 7 9800X3D, RTX 5070 Ti, 2560x1440, DLSS Quality + Ray Reconstruction + 4x frame
+generation, 36 to 41 real frames a second, third person), from the build's own per-frame log:
+
+| | turning frames | one-frame jumps over 0.4 degrees | backward steps |
+|---|---|---|---|
+| Stick, on foot | 942 | 17 (1.8%) | 0 |
+| Stick, in a car | 398 | 0 | 0 |
+| Mouse | 166 | 8 (4.8%) | 0 |
+
+The stick-on-foot row is from the build before the last one, which has the same stick code; the other rows are
+from the released file. The biggest draw-ahead turn was 0.84 degrees. On recordings the hair and the character
+stay attached through turns, and on the shooting range shots land on the reticle.
+
+**Not tested:** any other PC or graphics card, first person, frame rates far from 37, Linux. The real
+end-to-end delay was not measured (that needs a camera or NVIDIA LDAT), so "feels more direct" is all that
+can be said for it. If the camera feels jerky or floaty, go back to build 5.
+
+**Settings.** Settings, as environment variables: `LARP_FRAME_WARP_AHEAD` (0 to 2, 0.7 unless set, **0 turns draw ahead
+off**), `LARP_FRAME_WARP_AHEAD_REACH` (the cap, in warp limits, 0 to 4, 1 unless set; above 1 the picture can
+run past the input) and `LARP_FRAME_WARP_AHEAD_ORBIT` (how much of the orbit around the character the turned
+camera follows on foot, 0 to 1, 1 unless set).
+Set one as a Windows user variable and restart the launcher, for example `setx LARP_FRAME_WARP_AHEAD 0`.
+The idea comes from chasm's [reflex2-framewarp-reshade](https://github.com/chasmlol/reflex2-framewarp-reshade).
+
 ### Linux (experimental)
 
 For VODKA v0.7.0 started with `linux/run.sh` (Proton or Wine). From the folder with `vodka.exe` and `linux/run.sh`:
