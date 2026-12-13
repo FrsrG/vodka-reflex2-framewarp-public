@@ -1,5 +1,8 @@
 # Fixing the smearing with Frame Warp + frame generation
 
+**Playing through the VODKA launcher?** The [one-command setup](README.md#one-command-setup-works-with-the-vodka-launcher)
+does all of this in place, in your existing folder. The steps below are the manual route with its own launcher.
+
 For anyone who set up Frame Warp with this repo's README on stock VODKA and gets:
 
 - a dotted outline or ghosting around the character when you turn the camera,

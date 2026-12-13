@@ -6,6 +6,33 @@ measured on one PC. This is a setup guide and test notes, not a mod: nothing her
 **Smearing, ghosting or bands at the top and bottom with frame generation?** No setting fixes that on stock
 VODKA. See [FIX-SMEARING.md](FIX-SMEARING.md) for the patched build and how to move to it with your saves.
 
+## One-command setup (works with the VODKA launcher)
+
+For VODKA v0.7.0, if you play through `vodka-launcher.exe`. Close the game and the launcher, open PowerShell and run:
+
+```powershell
+irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1 | iex
+```
+
+It finds your VODKA folder (or asks for it) and sets everything up in place. Saves, cache and settings stay where they are:
+
+- `vodka.exe` becomes the patched build that fixes the ghosting around the character and the bands at the top
+  and bottom. Your original is kept beside it as `vodka-stock.exe`.
+- `nvngx_latewarp.dll` is downloaded into your `dlss` folder if it is not there (SHA-256 and NVIDIA signature checked).
+- `frame_warp = on` is added under `[picture]` in `settings.ini` (a copy is kept as `settings.ini.before-fw`).
+- Three user environment variables are set, which the launcher passes on to the game:
+  `LARP_FRAME_WARP_WITH_FG=1`, `LARP_FRAME_WARP_ORBIT=0`, `LARP_FRAME_WARP_PITCH=0`.
+
+Then open the launcher and press Play as usual. In game, F10 should say "NVIDIA Reflex 2 (NGX)".
+
+- **Another folder:** `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Path 'D:\Games\vodka-win64'`
+- **Undo:** `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Uninstall`
+- **After a VODKA update** in the launcher, `vodka.exe` is the original again: run the command once more. The fix
+  is built for v0.7.0 only and the script refuses other versions.
+
+The script was tested on a stock v0.7.0 folder (install, second run, undo). Open an issue if the launcher does
+not pick it up on your PC.
+
 You need one NVIDIA file, `nvngx_latewarp.dll`. The quickest way is straight from Steam in a few seconds,
 without installing THE FINALS: see [Get the DLL from Steam](#get-the-dll-from-steam-without-installing-the-finals).
 
