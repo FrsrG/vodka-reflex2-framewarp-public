@@ -6,7 +6,7 @@ measured on one PC. This is a setup guide and test notes, not a mod: nothing her
 **Smearing, ghosting or bands at the top and bottom with frame generation?** No setting fixes that on stock
 VODKA. See [FIX-SMEARING.md](FIX-SMEARING.md) for the patched build and how to move to it with your saves.
 
-## One-click setup for VODKA or Whiskey (build 10)
+## One-click setup for VODKA or Whiskey (build 11)
 
 For VODKA v0.7.0 or [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.1, played through their launcher.
 Close the game and the launcher, then:
@@ -17,6 +17,8 @@ Close the game and the launcher, then:
 2. It finds that folder (or opens a window to pick it), puts the patched exe in place and adds
    `nvngx_latewarp.dll`. Your original is kept beside it as `vodka-stock.exe` / `whiskey-stock.exe`.
 3. It asks whether to **turn Reflex 2 Frame Warp on**. Type `Y` then Enter for on; just Enter leaves it **off**.
+4. If Frame Warp is on, it asks whether you use the **truekeys** keyboard and mouse mod. Type `Y` then Enter
+   if you do; just Enter leaves that **off**. See [Frame Warp with truekeys](#frame-warp-with-truekeys-optional-build-11).
 
 Everything it needs is packed inside, so it downloads nothing and asks for no sign-in. Run it again and type `U`
 to undo. It is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**,
@@ -52,11 +54,39 @@ not being turned, in menus and in cutscenes, which is normal: turn the camera wi
 If you had Frame Warp on from an older build of this setup, it stays on: the setup only changes that setting
 when you ask it to. *Frame Warp draw ahead* and *Frame Warp reach* are on the same F10 page.
 
+## Frame Warp with truekeys (optional, build 11)
+
+[truekeys](https://github.com/FiveNine/truekeys) is a separate keyboard and mouse mod for the game. With it
+installed, VODKA's and Whiskey's own mouse look is switched off, so before build 11 Frame Warp saw no mouse at
+all and did nothing for mouse players who use truekeys. Build 11 adds one setting for that. It is **off unless
+you turn it on**, and with it off build 11 behaves as build 10 did.
+
+**You only need this if you play with truekeys.** Without truekeys, leave it off.
+
+To turn it **on** (Frame Warp itself must be on too), do any one of these:
+
+| Where | How |
+|---|---|
+| **In the game** (easiest) | Press **F10**. On the **Picture** page set **Frame Warp with truekeys (Experimental)** to **on**. It is saved and works while you play. |
+| **In the setup exe** | Answer **Y** when it asks "Do you use the truekeys keyboard and mouse mod?". |
+| **In PowerShell** | `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -FrameWarp on -TrueKeys on` |
+| **By hand** | With the game closed, put `frame_warp_truekeys = on` under `[picture]` in `settings.ini`. |
+
+What it does: Frame Warp reads the same mouse movement that truekeys reads, and learns how far the camera
+turns per mouse count from the camera itself, so truekeys' sensitivity settings need no copying. F10 shows
+"calibrating camera..." for the first second or so of mouse turning, then "NVIDIA Reflex 2 (NGX)". This setup
+does not install truekeys and changes nothing in it; get truekeys from its own page. Install order does not
+matter.
+
+Tested with truekeys v0.4.4 on Whiskey in one session on one PC: both logs clean, Frame Warp started after the
+first mouse turns and led the camera in the turn direction. The VODKA build has the same code but was not
+started with truekeys. Other truekeys versions are untested.
+
 ## What the setup changes
 
 Saves, cache and settings stay where they are:
 
-- `vodka.exe` / `whiskey.exe` becomes the patched build 10. Your original is kept beside it as
+- `vodka.exe` / `whiskey.exe` becomes the patched build 11. Your original is kept beside it as
   `vodka-stock.exe` / `whiskey-stock.exe`.
 - `nvngx_latewarp.dll` is put into your `dlss` folder if it is not there (SHA-256 and NVIDIA signature checked),
   so Frame Warp is ready when you turn it on. The PowerShell setup downloads the copy bundled in this repo;
@@ -78,13 +108,13 @@ PowerShell options:
 - **After a VODKA or Whiskey update** in the launcher, the exe is the original again: run the setup once more.
   The build is for VODKA v0.7.0 and Whiskey v0.1.1 only and the setup refuses other versions.
 
-The setup exe takes the same as options: `--vodka`, `--whiskey`, `--frame-warp on|off`, `--ahead`, `--reach`,
+The setup exe takes the same as options: `--vodka`, `--whiskey`, `--frame-warp on|off`, `--truekeys on|off`, `--ahead`, `--reach`,
 `--uninstall`.
 
 Older builds: [v0.7.0-fw5](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.0-fw5)
 (VODKA only, Frame Warp turned on by its setup) is still there.
 
-### What build 10 changes in Frame Warp
+### What build 10 changed in Frame Warp (all of it is in build 11)
 
 Release [`v0.7.0-fw10`](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.0-fw10).
 The changes below are in Frame Warp, so they only matter once you turn it on. They are for the reports of **micro jitter when panning slowly**, of the picture feeling **laggy on slow turns**, and

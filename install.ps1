@@ -1,5 +1,5 @@
 <#
-  Patched build 10 for VODKA v0.7.0 or Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix, frame generation up
+  Patched build 11 for VODKA v0.7.0 or Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix, frame generation up
   to 6x), set up so the normal launcher uses it.
 
   REFLEX 2 FRAME WARP IS OFF AFTER THE INSTALL. To turn it on, either:
@@ -17,10 +17,12 @@
       -Target vodka|whiskey   which one to set up. Left out, you are asked first (with -Path, the folder says)
       -FrameWarp on|off    turn Reflex 2 Frame Warp on or off in settings.ini. Left out, the setting is not
                            touched: off on a new install, and as you had it if you set it before.
+      -TrueKeys on|off     for players who use the truekeys keyboard and mouse mod (github.com/FiveNine/truekeys):
+                           on makes Frame Warp follow the mouse that truekeys reads. Off unless set.
       -Ahead <value>       draw ahead, written to settings.ini (off, 0.4, 0.7, 1.0, 1.5 or 2.0; 0.7 unless set)
       -Reach <value>       the most the warp turns a frame in degrees (1.0, 1.5, 1.9, 2.5, 3.0 or 4.0; 1.9 unless set)
-                           All three can also be changed in the game: F10, Picture.
-      -Experimental        no longer needed (build 10 is the release); accepted and ignored.
+                           All of these can also be changed in the game: F10, Picture.
+      -Experimental        no longer needed (build 11 is the release); accepted and ignored.
 
   What it changes, all in your existing VODKA or Whiskey folder and your own Windows user:
     1. vodka.exe / whiskey.exe  -> the patched build (your original is kept as vodka-stock.exe / whiskey-stock.exe)
@@ -38,6 +40,7 @@ param(
     [string]$SteamUser = '',
     [switch]$Experimental,
     [string]$FrameWarp = '',
+    [string]$TrueKeys = '',
     [string]$Target = 'auto',
     [string]$Ahead = '',
     [string]$Reach = ''
@@ -51,6 +54,7 @@ function Invoke-VodkaFwSetup {
         [string]$SteamUser = '',
         [switch]$Experimental,
         [string]$FrameWarp = '',
+        [string]$TrueKeys = '',
         [string]$Target = 'auto',
         [string]$Ahead = '',
         [string]$Reach = ''
@@ -67,17 +71,17 @@ function Invoke-VodkaFwSetup {
             Name = 'VODKA'; Version = 'v0.7.0'; Exe = 'vodka.exe'; Launcher = 'vodka-launcher.exe'; Stock = 'vodka-stock.exe'
             Marker = 'VODKA-BUILD-ID'; StockStart = 'ad61e45'; Patched = '-fw-'; Base = 'app.skuza.vodka'
             Processes = @('vodka', 'vodka-launcher', 'vodka-fw'); File = 'vodka-fw.exe'
-            # Build 10.
-            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw10/vodka-fw.exe'
-            Sha = '077758F18BB44422F0E5BE21C6749DD97EF5F2682C50C1B606091435D0D8539F'
+            # Build 11.
+            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw11/vodka-fw.exe'
+            Sha = '8E5EDF8C0C81540E2FE526C0D8C380E471C6403035207514279530422A2C3C49'
         }
         whiskey = @{
             Name = 'Whiskey'; Version = 'v0.1.1'; Exe = 'whiskey.exe'; Launcher = 'whiskey-launcher.exe'; Stock = 'whiskey-stock.exe'
             Marker = 'WHISKEY-BUILD-ID'; StockStart = 'a0ffb059b5ea'; Patched = '^whiskey-0\.1\.1-fw'; Base = 'app.whiskey.launcher'
             Processes = @('whiskey', 'whiskey-launcher'); File = 'whiskey-fw.exe'
-            # Build 10.
-            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw10/whiskey-fw.exe'
-            Sha = '57C491D72CC0BD6915EA5FB6BC1E3EE29F7B887B72ECA8702A83D9F072DE1FBE'
+            # Build 11.
+            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw11/whiskey-fw.exe'
+            Sha = 'FCE74DB2B0658E3FC1393427359AC6D2ED8644AA9F03A9DCBF118ACA17D60089'
         }
     }
     $Target = $Target.Trim().ToLowerInvariant()
@@ -87,6 +91,8 @@ function Invoke-VodkaFwSetup {
     $ReachValues = @('1.0', '1.5', '1.9', '2.5', '3.0', '4.0')
     $FrameWarp = $FrameWarp.Trim().ToLowerInvariant()
     if (@('', 'on', 'off') -notcontains $FrameWarp) { throw "-FrameWarp is 'on' or 'off', not '$FrameWarp'." }
+    $TrueKeys = $TrueKeys.Trim().ToLowerInvariant()
+    if (@('', 'on', 'off') -notcontains $TrueKeys) { throw "-TrueKeys is 'on' or 'off', not '$TrueKeys'." }
     $Ahead = $Ahead.Trim().ToLowerInvariant()
     $Reach = $Reach.Trim()
     if ($Ahead -eq '0') { $Ahead = 'off' }
@@ -366,7 +372,7 @@ function Invoke-VodkaFwSetup {
     # ---------------------------------------------------------------- find the install
 
     Say ''
-    Say 'Patched build 10 for VODKA v0.7.0 and Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation'
+    Say 'Patched build 11 for VODKA v0.7.0 and Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation'
 
     Step 'Finding your VODKA or Whiskey folder'
     # Which one: asked for first, unless -Target or -Path already says.
@@ -528,6 +534,7 @@ function Invoke-VodkaFwSetup {
         Step 'settings.ini'
         $wanted = @()
         if ($FrameWarp -ne '') { $wanted += , @('frame_warp', $FrameWarp) }
+        if ($TrueKeys -ne '') { $wanted += , @('frame_warp_truekeys', $TrueKeys) }
         if ($Ahead -ne '') { $wanted += , @('frame_warp_ahead', $Ahead) }
         if ($Reach -ne '') { $wanted += , @('frame_warp_reach', $Reach) }
         $dataDirs = @(
@@ -558,7 +565,7 @@ function Invoke-VodkaFwSetup {
             }
         }
         if ($wanted.Count -eq 0) {
-            Good 'Nothing to change (no -FrameWarp, -Ahead or -Reach given).'
+            Good 'Nothing to change (no -FrameWarp, -TrueKeys, -Ahead or -Reach given).'
         } elseif (-not $settingsDone) {
             Warn 'No settings.ini was changed. Start the game once from the launcher, close it, and run this again,'
             Warn 'or change the settings in the game: F10, Picture.'
@@ -602,13 +609,14 @@ function Invoke-VodkaFwSetup {
         Say '   Or, with the game closed, run this again with -FrameWarp on.'
     }
     Say '"Frame Warp draw ahead" and "Frame Warp reach" are on the same page.'
+    Say 'If you use the truekeys keyboard and mouse mod, also set "Frame Warp with truekeys (Experimental)" to on there (or run this with -TrueKeys on).'
     Say ''
     Say "After you update $($P.Name) in the launcher, $($P.Exe) is the original again: run this once more (the fix is for $($P.Version))."
     Say 'To undo everything, run this with -Uninstall (see the README).'
 }
 
 try {
-    Invoke-VodkaFwSetup -Path $Path -Uninstall:$Uninstall -Steam:$Steam -SteamUser $SteamUser -Experimental:$Experimental -FrameWarp $FrameWarp -Target $Target -Ahead $Ahead -Reach $Reach
+    Invoke-VodkaFwSetup -Path $Path -Uninstall:$Uninstall -Steam:$Steam -SteamUser $SteamUser -Experimental:$Experimental -FrameWarp $FrameWarp -TrueKeys $TrueKeys -Target $Target -Ahead $Ahead -Reach $Reach
 } catch {
     Write-Host ''
     Write-Host "Stopped: $($_.Exception.Message)" -ForegroundColor Red

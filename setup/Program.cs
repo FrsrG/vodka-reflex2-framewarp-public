@@ -1,4 +1,4 @@
-// vodka-fw-setup.exe: patched build 10 for VODKA v0.7.0 or Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix,
+// vodka-fw-setup.exe: patched build 11 for VODKA v0.7.0 or Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix,
 // 6x frame generation), set up so the normal launcher uses it. Everything it needs is packed inside; it
 // downloads nothing. Reflex 2 Frame Warp stays off unless it is turned on: here when asked, with
 // --frame-warp on, or in the game (F10, Picture).
@@ -11,12 +11,14 @@
 // Since build 5 the fix needs no environment variables; the three LARP_FRAME_WARP_* user variables an
 // older run of this setup made are removed.
 //
-// Options:  vodka-fw-setup.exe [folder] [--vodka | --whiskey] [--frame-warp on|off] [--ahead <value>]
-//                               [--reach <value>] [--uninstall] [--install] [--no-pause]
+// Options:  vodka-fw-setup.exe [folder] [--vodka | --whiskey] [--frame-warp on|off] [--truekeys on|off]
+//                               [--ahead <value>] [--reach <value>] [--uninstall] [--install] [--no-pause]
 //   --frame-warp on|off   turn Reflex 2 Frame Warp on or off in settings.ini; left out, it is asked for (and
 //                         not touched with --no-pause or without a keyboard)
 //   --vodka / --whiskey   which one to set up; left out, it is asked for first (with a folder given, or with
 //                         --no-pause or no keyboard, it is found by itself)
+//   --truekeys on|off     for players who use the truekeys keyboard and mouse mod: on makes Frame Warp follow
+//                         the mouse that truekeys reads; left out, it is asked for when Frame Warp is turned on
 //   --ahead <value>       draw ahead, written to settings.ini: off, 0.4, 0.7, 1.0, 1.5 or 2.0 (0.7 unless set)
 //   --reach <value>       the most the warp turns a frame, in degrees: 1.0, 1.5, 1.9, 2.5, 3.0 or 4.0 (1.9 unless set)
 //   All three are also in the game: F10, Picture.
@@ -37,8 +39,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("VODKA and Whiskey Frame Warp + smearing fix setup")]
 [assembly: AssemblyProduct("vodka-fw-setup")]
-[assembly: AssemblyVersion("0.7.0.10")]
-[assembly: AssemblyFileVersion("0.7.0.10")]
+[assembly: AssemblyVersion("0.7.0.11")]
+[assembly: AssemblyFileVersion("0.7.0.11")]
 
 static class Program
 {
@@ -54,7 +56,7 @@ static class Program
     {
         Name = "VODKA", Version = "v0.7.0", Exe = "vodka.exe", Launcher = "vodka-launcher.exe", Stock = "vodka-stock.exe",
         Marker = "VODKA-BUILD-ID", StockStart = "ad61e45", Patched = "-fw-", Base = "app.skuza.vodka",
-        Resource = "vodka-fw.exe.gz", Sha = "077758F18BB44422F0E5BE21C6749DD97EF5F2682C50C1B606091435D0D8539F",
+        Resource = "vodka-fw.exe.gz", Sha = "8E5EDF8C0C81540E2FE526C0D8C380E471C6403035207514279530422A2C3C49",
         Processes = new string[] { "vodka", "vodka-launcher", "vodka-fw" },
     };
 
@@ -62,7 +64,7 @@ static class Program
     {
         Name = "Whiskey", Version = "v0.1.1", Exe = "whiskey.exe", Launcher = "whiskey-launcher.exe", Stock = "whiskey-stock.exe",
         Marker = "WHISKEY-BUILD-ID", StockStart = "a0ffb059b5ea", Patched = @"^whiskey-0\.1\.1-fw", Base = "app.whiskey.launcher",
-        Resource = "whiskey-fw.exe.gz", Sha = "57C491D72CC0BD6915EA5FB6BC1E3EE29F7B887B72ECA8702A83D9F072DE1FBE",
+        Resource = "whiskey-fw.exe.gz", Sha = "FCE74DB2B0658E3FC1393427359AC6D2ED8644AA9F03A9DCBF118ACA17D60089",
         Processes = new string[] { "whiskey", "whiskey-launcher" },
     };
 
@@ -159,14 +161,21 @@ static class Program
         string ahead = "";
         string reach = "";
         string frameWarp = "";
+        string trueKeys = "";
         bool noPause = false;
-        const string options = "Options: [folder] --vodka --whiskey --frame-warp on|off --ahead <value> --reach <value> --uninstall --install --no-pause";
+        const string options = "Options: [folder] --vodka --whiskey --frame-warp on|off --truekeys on|off --ahead <value> --reach <value> --uninstall --install --no-pause";
         for (int i = 0; i < args.Length; i++)
         {
             string arg = args[i];
             if (arg.Equals("--uninstall", StringComparison.OrdinalIgnoreCase) || arg.Equals("-Uninstall", StringComparison.OrdinalIgnoreCase)) uninstall = true;
             else if (arg.Equals("--install", StringComparison.OrdinalIgnoreCase)) forceInstall = true;
             else if (arg.Equals("--no-pause", StringComparison.OrdinalIgnoreCase)) noPause = true;
+            else if (arg.Equals("--truekeys", StringComparison.OrdinalIgnoreCase))
+            {
+                if (i + 1 >= args.Length) throw new Exception(arg + " needs on or off. " + options);
+                trueKeys = args[++i].Trim().ToLowerInvariant();
+                if (trueKeys != "on" && trueKeys != "off") throw new Exception("--truekeys is on or off, not '" + trueKeys + "'.");
+            }
             else if (arg.Equals("--frame-warp", StringComparison.OrdinalIgnoreCase))
             {
                 if (i + 1 >= args.Length) throw new Exception(arg + " needs on or off. " + options);
@@ -196,7 +205,7 @@ static class Program
         }
 
         Say("");
-        Say("Patched build 10 for VODKA v0.7.0 and Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation");
+        Say("Patched build 11 for VODKA v0.7.0 and Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation");
 
         // Which one: asked for first, unless an option or a folder already says.
         if (asked == null && given == "" && !noPause && !Console.IsInputRedirected)
@@ -267,7 +276,7 @@ static class Program
                 + " in the launcher and run this again. If yours is newer than " + P.Version + ", the fix has not been moved to it yet. Nothing was changed.");
         }
         if (current) Good(P.Exe + " is already the patched build (" + build + ").");
-        else if (patched) Good(P.Exe + " is another patched build (" + build + "); it will be replaced by build 10.");
+        else if (patched) Good(P.Exe + " is another patched build (" + build + "); it will be replaced by build 11.");
         else Good("Original " + P.Name + " " + P.Version + " (build " + build + ").");
 
         byte[] fw = Unpack(P.Resource);
@@ -371,8 +380,32 @@ static class Program
             string answer = Console.ReadLine();
             if (answer != null && answer.Trim().Equals("y", StringComparison.OrdinalIgnoreCase)) frameWarp = "on";
         }
+        // truekeys: asked for only where Frame Warp is or is being turned on, and not set already.
+        bool trueKeysOn = false;
+        foreach (string file in settingsFiles)
+        {
+            try
+            {
+                if (GetPictureValue(file, "frame_warp_truekeys") == "on") trueKeysOn = true;
+            }
+            catch (Exception error)
+            {
+                Warn("Could not read " + file + " (GetPictureValue): " + error.Message);
+            }
+        }
+        bool warpWillBeOn = frameWarp == "on" || (frameWarp == "" && warpOn);
+        if (trueKeys == "" && !trueKeysOn && warpWillBeOn && settingsFiles.Count > 0 && !noPause && !Console.IsInputRedirected)
+        {
+            Say("");
+            Colored(ConsoleColor.Yellow, "Do you use the truekeys keyboard and mouse mod (github.com/FiveNine/truekeys)?");
+            Say("  Y + Enter  = yes: Frame Warp follows the mouse that truekeys reads");
+            Say("  Enter      = no (most people)");
+            Console.Write("> ");
+            string answer = Console.ReadLine();
+            if (answer != null && answer.Trim().Equals("y", StringComparison.OrdinalIgnoreCase)) trueKeys = "on";
+        }
         bool settingsDone = false;
-        bool nothingWanted = frameWarp == "" && ahead == "" && reach == "";
+        bool nothingWanted = frameWarp == "" && trueKeys == "" && ahead == "" && reach == "";
         if (nothingWanted) Good("Nothing to change.");
         foreach (string file in settingsFiles)
         {
@@ -381,6 +414,7 @@ static class Program
             {
                 List<string[]> wanted = new List<string[]>();
                 if (frameWarp != "") wanted.Add(new string[] { "frame_warp", frameWarp });
+                if (trueKeys != "") wanted.Add(new string[] { "frame_warp_truekeys", trueKeys });
                 if (ahead != "") wanted.Add(new string[] { "frame_warp_ahead", ahead });
                 if (reach != "") wanted.Add(new string[] { "frame_warp_reach", reach });
                 foreach (string[] pair in wanted)
@@ -426,6 +460,7 @@ static class Program
             Say("   Or, with the game closed, run this setup again and answer Y.");
         }
         Say("\"Frame Warp draw ahead\" and \"Frame Warp reach\" are on the same page.");
+        Say("If you use the truekeys keyboard and mouse mod, also set \"Frame Warp with truekeys (Experimental)\" to on there.");
         Say("");
         Say("After you update " + P.Name + " in the launcher, " + P.Exe + " is the original again: run this once more (the fix is for " + P.Version + ").");
         Say("To undo everything, run this again and type U, or run it with --uninstall.");
