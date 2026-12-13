@@ -6,38 +6,68 @@ measured on one PC. This is a setup guide and test notes, not a mod: nothing her
 **Smearing, ghosting or bands at the top and bottom with frame generation?** No setting fixes that on stock
 VODKA. See [FIX-SMEARING.md](FIX-SMEARING.md) for the patched build and how to move to it with your saves.
 
-## One-click setup (works with the VODKA launcher)
+## One-click setup for VODKA or Whiskey (build 10)
 
-For VODKA v0.7.0, if you play through `vodka-launcher.exe`. Close the game and the launcher, then:
+For VODKA v0.7.0 or [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.1, played through their launcher.
+Close the game and the launcher, then:
 
 **Download [vodka-fw-setup.exe](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/latest/download/vodka-fw-setup.exe) and run it.**
-Everything it needs is packed inside (the patched `vodka.exe` and `nvngx_latewarp.dll`), so it downloads nothing
-and asks for no sign-in. It finds your VODKA folder, or opens a window to pick it. Run it again and type `U` to undo.
-It is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**, then
-**Run anyway**. Its source is in [`setup/`](setup/), and the release lists its SHA-256.
 
-Or do the same from PowerShell, without downloading an exe:
+1. It asks **which one you play**: type `1` for VODKA or `2` for Whiskey, then Enter.
+2. It finds that folder (or opens a window to pick it), puts the patched exe in place and adds
+   `nvngx_latewarp.dll`. Your original is kept beside it as `vodka-stock.exe` / `whiskey-stock.exe`.
+3. It asks whether to **turn Reflex 2 Frame Warp on**. Type `Y` then Enter for on; just Enter leaves it **off**.
+
+Everything it needs is packed inside, so it downloads nothing and asks for no sign-in. Run it again and type `U`
+to undo. It is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**,
+then **Run anyway**. Its source is in [`setup/`](setup/), and the release lists its SHA-256.
+
+Or do the same from PowerShell, without downloading an exe (it also asks which one you play):
 
 ```powershell
 irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1 | iex
 ```
 
-It finds your VODKA folder (or asks for it) and sets everything up in place. Saves, cache and settings stay where they are:
+## Reflex 2 Frame Warp is OFF until you turn it on
 
-- `vodka.exe` becomes the patched build that fixes the ghosting around the character and the bands at the top
-  and bottom. Your original is kept beside it as `vodka-stock.exe`.
-- `nvngx_latewarp.dll` is downloaded into your `dlss` folder if it is not there (SHA-256 and NVIDIA signature checked).
-  By default that is the copy bundled in this repo; add `-Steam` to take it from Steam instead (see below).
-- `frame_warp = on` is added under `[picture]` in `settings.ini` (a copy is kept as `settings.ini.before-fw`).
-- No environment variables are needed: since build 5, warp with frame generation and both smearing fixes are
-  built into the patched `vodka.exe`.
+Since build 10 the setup does **not** turn Frame Warp on. Until you do, you get the rest of the patched build
+(frame generation up to 6x). To turn Frame Warp **on**, do any one of these:
 
-**F10 stuck on "calibrating camera..."?** With frame generation on, that means the warp is not running at
-all: `LARP_FRAME_WARP_WITH_FG=1` never reached the game. Run the setup again; build 5 does not need the variable.
-It still says calibrating for a moment after loading, in menus and cutscenes, and while driving, which is normal.
+| Where | How |
+|---|---|
+| **In the game** (easiest) | Press **F10**. On the **Picture** page go down to **Reflex 2 Frame Warp (Experimental)** and set it to **on** (Enter, or A on a controller). It is saved and works while you play. |
+| **In the setup exe** | Run `vodka-fw-setup.exe` and answer **Y** when it asks "Turn it on now?". |
+| **In PowerShell** | `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -FrameWarp on` |
+| **By hand** | With the game closed, put `frame_warp = on` under `[picture]` in `settings.ini`. |
 
-Then open the launcher and press Play as usual. In game, F10 should say "NVIDIA Reflex 2 (NGX)".
+**How to tell it is on:** in the game press F10 and turn the camera. The overlay says "NVIDIA Reflex 2 (NGX)".
 
+**To turn it off again:** the same F10 setting set to **off**, or `-FrameWarp off` in PowerShell.
+
+**F10 stuck on "calibrating camera..."?** On builds 5 and 6 with a controller that meant the warp was not
+running at all: it never trusted its stick calibration (one log showed 3,295 frames in a row left unwarped).
+Build 10 has no stick calibration, so install it over the old build. The text still shows while the camera is
+not being turned, in menus and in cutscenes, which is normal: turn the camera with F10 open to check.
+
+If you had Frame Warp on from an older build of this setup, it stays on: the setup only changes that setting
+when you ask it to. *Frame Warp draw ahead* and *Frame Warp reach* are on the same F10 page.
+
+## What the setup changes
+
+Saves, cache and settings stay where they are:
+
+- `vodka.exe` / `whiskey.exe` becomes the patched build 10. Your original is kept beside it as
+  `vodka-stock.exe` / `whiskey-stock.exe`.
+- `nvngx_latewarp.dll` is put into your `dlss` folder if it is not there (SHA-256 and NVIDIA signature checked),
+  so Frame Warp is ready when you turn it on. The PowerShell setup downloads the copy bundled in this repo;
+  add `-Steam` to take it from Steam instead (see below).
+- `settings.ini` is changed only if you ask: `frame_warp` (the question, or `-FrameWarp`), `frame_warp_ahead`
+  (`-Ahead`), `frame_warp_reach` (`-Reach`). A copy is kept as `settings.ini.before-fw`.
+- No environment variables are needed.
+
+PowerShell options:
+
+- **Pick one without being asked:** `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Target vodka` (or `-Target whiskey`)
 - **Another folder:** `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Path 'D:\Games\vodka-win64'`
 - **Undo:** `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Uninstall`
 - **DLL from Steam:** `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Steam`
@@ -45,16 +75,19 @@ Then open the launcher and press Play as usual. In game, F10 should say "NVIDIA 
   `nvngx_latewarp.dll` out of THE FINALS (it has to be in your Steam library; it is free). A white DepotDownloader
   window shows Steam's QR sign-in: scan it with the Steam app. The script never sees your sign-in, and it only does
   this when you add `-Steam`. Close that window and it uses the bundled copy instead.
-- **After a VODKA update** in the launcher, `vodka.exe` is the original again: run the command once more. The fix
-  is built for v0.7.0 only and the script refuses other versions.
+- **After a VODKA or Whiskey update** in the launcher, the exe is the original again: run the setup once more.
+  The build is for VODKA v0.7.0 and Whiskey v0.1.1 only and the setup refuses other versions.
 
-Tested on stock VODKA v0.7.0 started from `vodka-launcher.exe`: the patched build loaded, Frame Warp ran with
-4x DLSS frame generation, and the undo put the original back. The Steam route was tested up to the QR sign-in.
+The setup exe takes the same as options: `--vodka`, `--whiskey`, `--frame-warp on|off`, `--ahead`, `--reach`,
+`--uninstall`.
 
-### Experimental: build 10, steady slow pans, VODKA or Whiskey, settings in F10
+Older builds: [v0.7.0-fw5](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.0-fw5)
+(VODKA only, Frame Warp turned on by its setup) is still there.
 
-A pre-release, [`v0.7.0-fw10-experimental`](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.0-fw10-experimental).
-It is for the reports of **micro jitter when panning slowly**, of the picture feeling **laggy on slow turns**, and
+### What build 10 changes in Frame Warp
+
+Release [`v0.7.0-fw10`](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.0-fw10).
+The changes below are in Frame Warp, so they only matter once you turn it on. They are for the reports of **micro jitter when panning slowly**, of the picture feeling **laggy on slow turns**, and
 of F10 sitting on **"calibrating camera..."** while walking with a controller.
 
 **What was wrong** (read from a 12,800-frame log of build 6 on one PC):
@@ -90,49 +123,26 @@ of F10 sitting on **"calibrating camera..."** while walking with a controller.
 - **Frame generation up to 6x** (5x and 6x need a card and driver that offer them).
 - **Whiskey:** the same changes built on [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.1.
 
-**Install it** (close the game and the launcher first). The setup finds a VODKA or a Whiskey folder by itself
-and asks which one if it finds neither:
-
-```powershell
-# VODKA: -Experimental installs build 10 in place of build 5
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Experimental
-# Whiskey (it has only build 10)
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Target whiskey
-```
-
-Options: `-Target vodka` or `-Target whiskey`, `-Path 'D:\Games\...'`, `-Ahead 1.0`, `-Reach 2.5` (written to
-`settings.ini`), `-Uninstall`. Or download `vodka-whiskey-fw-setup.exe` from the release: it packs both builds,
-downloads nothing, and takes `--vodka`, `--whiskey`, `--ahead`, `--reach` and `--uninstall`. Run the script
-without `-Experimental` to go back to build 5 on VODKA, or with `-Uninstall` for the original.
-
 **About antivirus warnings:** the setup exe is not code-signed and carries two patched programs packed inside
 that it writes over another program's exe. Machine-learning antivirus engines flag that shape, Microsoft
 Defender among them (the build 5 setup was flagged by 9 of 69 engines on VirusTotal, all of them heuristic
-names). If you would rather not run it, use the PowerShell lines above, which are a readable script, or put the
-exe in place yourself.
+names). If you would rather not run it, use the PowerShell line at the top, which is a readable script, or put
+`vodka-fw.exe` / `whiskey-fw.exe` from the release over your exe yourself (keep a copy).
 
 **What was tested:** both builds compile clean and the warp's unit tests pass; a simulation of the new
 predictor (29 frames a second, uneven frame and warp timing) gives a lead that changes by 0.2 to 2.5% of the
 camera's own step from frame to frame with a stick and 0.6% with a mouse at 5 and 15 degrees a second; both
 setups were run against scratch copies (install, settings, uninstall); the Whiskey build starts and loads the
-game on one PC (RTX 5070 Ti). **Not tested:** how it feels in play, any other PC or card, Linux. That is what
-this pre-release is for: if it is worse than build 5 or 6 for you, say so in an issue with your
-`%APPDATA%\Vodka\logs\play.log` (or Whiskey's) and what you play with.
+game on one PC (RTX 5070 Ti), where it had one short controller session. **Not tested:** any other PC or card,
+Linux, long play, a mouse session on this build. If Frame Warp is worse than build 5 or 6 for you, turn it off
+in F10 and say so in an issue with your `%APPDATA%\Vodka\logs\play.log` (or Whiskey's) and what you play with.
 
-### Experimental: draw ahead (build 6)
+### Draw ahead (from build 6, part of build 10)
 
-Build 5 above is the one to use. Build 6 adds **draw ahead** on top of it and is a pre-release: it was tested on
-one PC only. To try it, close the game and the launcher and run:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Experimental
-```
-
-To go back to build 5, run the normal PowerShell command again; `-Uninstall` puts the original
-back as before. By hand: take `vodka-fw.exe` from the
-[v0.7.0-fw6-experimental release](https://github.com/tomk134/vodka-fw/releases/tag/v0.7.0-fw6-experimental),
-rename it to `vodka.exe` and put it over yours (keep a copy). `vodka-fw-setup.exe` and the Linux script still
-install build 5.
+Draw ahead came with build 6 and is in build 10: *Frame Warp draw ahead* on the F10 Picture page (off, or 0.4
+to 2.0; 0.7 unless set). It only does something with Frame Warp on. The old build 6 exe is still in the
+[v0.7.0-fw6-experimental release](https://github.com/tomk134/vodka-fw/releases/tag/v0.7.0-fw6-experimental);
+the Linux script still installs build 5.
 
 **How it works.** Frame Warp shifts the finished picture, just before it is shown, to where your newest camera input says the
 camera is by now. It may only shift a little (about 0.7 degrees on foot in third person at some 37 real frames

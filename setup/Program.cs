@@ -1,19 +1,25 @@
-// vodka-fw-setup.exe: Reflex 2 Frame Warp + smearing fix for VODKA v0.7.0 or Whiskey v0.1.1 (experimental
-// build 10), set up so the normal launcher uses it. Everything it needs is packed inside; it downloads nothing.
+// vodka-fw-setup.exe: patched build 10 for VODKA v0.7.0 or Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix,
+// 6x frame generation), set up so the normal launcher uses it. Everything it needs is packed inside; it
+// downloads nothing. Reflex 2 Frame Warp stays off unless it is turned on: here when asked, with
+// --frame-warp on, or in the game (F10, Picture).
 //
 // What it changes, all in the existing VODKA or Whiskey folder and the current Windows user:
 //   1. vodka.exe / whiskey.exe  -> the patched build (the original is kept as vodka-stock.exe / whiskey-stock.exe)
 //   2. dlss\nvngx_latewarp.dll  (only if a valid NVIDIA-signed one is not there already)
-//   3. settings.ini             -> frame_warp = on under [picture] (a copy is kept as settings.ini.before-fw)
+//   3. settings.ini             -> only what is asked for: frame_warp, frame_warp_ahead, frame_warp_reach under
+//                                  [picture] (a copy is kept as settings.ini.before-fw)
 // Since build 5 the fix needs no environment variables; the three LARP_FRAME_WARP_* user variables an
 // older run of this setup made are removed.
 //
-// Options:  vodka-fw-setup.exe [folder] [--vodka | --whiskey] [--ahead <value>] [--reach <value>]
-//                               [--uninstall] [--install] [--no-pause]
-//   --vodka / --whiskey   which one to set up; left out, it is found by itself, and asked for if neither is found
+// Options:  vodka-fw-setup.exe [folder] [--vodka | --whiskey] [--frame-warp on|off] [--ahead <value>]
+//                               [--reach <value>] [--uninstall] [--install] [--no-pause]
+//   --frame-warp on|off   turn Reflex 2 Frame Warp on or off in settings.ini; left out, it is asked for (and
+//                         not touched with --no-pause or without a keyboard)
+//   --vodka / --whiskey   which one to set up; left out, it is asked for first (with a folder given, or with
+//                         --no-pause or no keyboard, it is found by itself)
 //   --ahead <value>       draw ahead, written to settings.ini: off, 0.4, 0.7, 1.0, 1.5 or 2.0 (0.7 unless set)
 //   --reach <value>       the most the warp turns a frame, in degrees: 1.0, 1.5, 1.9, 2.5, 3.0 or 4.0 (1.9 unless set)
-//   Both are also in the game: F10, Picture.
+//   All three are also in the game: F10, Picture.
 // Build:    see build.ps1 (the .NET Framework C# compiler that ships with Windows).
 using System;
 using System.Collections.Generic;
@@ -152,13 +158,21 @@ static class Program
         Product asked = null;
         string ahead = "";
         string reach = "";
-        const string options = "Options: [folder] --vodka --whiskey --ahead <value> --reach <value> --uninstall --install --no-pause";
+        string frameWarp = "";
+        bool noPause = false;
+        const string options = "Options: [folder] --vodka --whiskey --frame-warp on|off --ahead <value> --reach <value> --uninstall --install --no-pause";
         for (int i = 0; i < args.Length; i++)
         {
             string arg = args[i];
             if (arg.Equals("--uninstall", StringComparison.OrdinalIgnoreCase) || arg.Equals("-Uninstall", StringComparison.OrdinalIgnoreCase)) uninstall = true;
             else if (arg.Equals("--install", StringComparison.OrdinalIgnoreCase)) forceInstall = true;
-            else if (arg.Equals("--no-pause", StringComparison.OrdinalIgnoreCase)) { }
+            else if (arg.Equals("--no-pause", StringComparison.OrdinalIgnoreCase)) noPause = true;
+            else if (arg.Equals("--frame-warp", StringComparison.OrdinalIgnoreCase))
+            {
+                if (i + 1 >= args.Length) throw new Exception(arg + " needs on or off. " + options);
+                frameWarp = args[++i].Trim().ToLowerInvariant();
+                if (frameWarp != "on" && frameWarp != "off") throw new Exception("--frame-warp is on or off, not '" + frameWarp + "'.");
+            }
             else if (arg.Equals("--vodka", StringComparison.OrdinalIgnoreCase)) asked = Vodka;
             else if (arg.Equals("--whiskey", StringComparison.OrdinalIgnoreCase) || arg.Equals("--whisky", StringComparison.OrdinalIgnoreCase)) asked = Whiskey;
             else if (arg.Equals("--ahead", StringComparison.OrdinalIgnoreCase) || arg.Equals("--reach", StringComparison.OrdinalIgnoreCase))
@@ -182,9 +196,24 @@ static class Program
         }
 
         Say("");
-        Say("Reflex 2 Frame Warp + smearing fix for VODKA v0.7.0 and Whiskey v0.1.1, experimental build 10 (launcher setup)");
+        Say("Patched build 10 for VODKA v0.7.0 and Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation");
 
-        Step("Finding your VODKA or Whiskey folder");
+        // Which one: asked for first, unless an option or a folder already says.
+        if (asked == null && given == "" && !noPause && !Console.IsInputRedirected)
+        {
+            Say("");
+            Colored(ConsoleColor.Yellow, "Which one do you play?");
+            Say("  1 + Enter  = VODKA");
+            Say("  2 + Enter  = Whiskey");
+            Console.Write("> ");
+            string which = Console.ReadLine();
+            which = which == null ? "" : which.Trim();
+            if (which == "1") asked = Vodka;
+            else if (which == "2") asked = Whiskey;
+            else throw new Exception("That was neither 1 nor 2. Run this again. Nothing was changed.");
+        }
+
+        Step("Finding your " + (asked == null ? "VODKA or Whiskey" : asked.Name) + " folder");
         string dir = FindInstall(given, asked);
         string exe = Path.Combine(dir, P.Exe);
         string stockCopy = Path.Combine(dir, P.Stock);
@@ -299,7 +328,7 @@ static class Program
         }
 
         // ---- 3. settings.ini
-        Step("settings.ini: frame_warp = on");
+        Step("settings.ini");
         string[] dataDirs = new string[]
         {
             ConfigPath(config, "dataDir"),
@@ -319,13 +348,39 @@ static class Program
             foreach (string known in settingsFiles) { if (SamePath(known, full)) seen = true; }
             if (!seen) settingsFiles.Add(full);
         }
-        bool settingsDone = false;
+        // Frame Warp as the game will find it: on only if a settings.ini says so.
+        bool warpOn = false;
         foreach (string file in settingsFiles)
         {
             try
             {
+                if (GetPictureValue(file, "frame_warp") == "on") warpOn = true;
+            }
+            catch (Exception error)
+            {
+                Warn("Could not read " + file + " (GetPictureValue): " + error.Message);
+            }
+        }
+        if (frameWarp == "" && !warpOn && settingsFiles.Count > 0 && !noPause && !Console.IsInputRedirected)
+        {
+            Say("");
+            Colored(ConsoleColor.Yellow, "Reflex 2 Frame Warp is OFF. Turn it on now?");
+            Say("  Y + Enter  = turn it on");
+            Say("  Enter      = leave it off (you can turn it on later in the game: F10, Picture)");
+            Console.Write("> ");
+            string answer = Console.ReadLine();
+            if (answer != null && answer.Trim().Equals("y", StringComparison.OrdinalIgnoreCase)) frameWarp = "on";
+        }
+        bool settingsDone = false;
+        bool nothingWanted = frameWarp == "" && ahead == "" && reach == "";
+        if (nothingWanted) Good("Nothing to change.");
+        foreach (string file in settingsFiles)
+        {
+            if (nothingWanted) break;
+            try
+            {
                 List<string[]> wanted = new List<string[]>();
-                wanted.Add(new string[] { "frame_warp", "on" });
+                if (frameWarp != "") wanted.Add(new string[] { "frame_warp", frameWarp });
                 if (ahead != "") wanted.Add(new string[] { "frame_warp_ahead", ahead });
                 if (reach != "") wanted.Add(new string[] { "frame_warp_reach", reach });
                 foreach (string[] pair in wanted)
@@ -340,11 +395,12 @@ static class Program
                 Warn("Could not change " + file + " (SetPictureValue): " + error.Message);
             }
         }
-        if (!settingsDone)
+        if (!settingsDone && !nothingWanted)
         {
             Warn("No settings.ini was changed. Start the game once from the launcher, close it, and run this again,");
-            Warn("or add this line under [picture] in your settings.ini yourself:   frame_warp = on");
+            Warn("or change the settings in the game: F10, Picture.");
         }
+        if (settingsDone && frameWarp != "") warpOn = frameWarp == "on";
 
         // ---- 4. variables of older setups
         Step("Environment variables of older setups (no longer needed)");
@@ -353,8 +409,23 @@ static class Program
         Say("");
         Colored(ConsoleColor.Green, "Done.");
         Say("Play as usual: open the " + P.Name + " launcher and press Play. Frame generation can stay on.");
-        Say("In the game press F10 and turn the camera: the overlay should say \"NVIDIA Reflex 2 (NGX)\".");
-        Say("Frame Warp, draw ahead and reach are in F10 under Picture, where they can be changed while you play.");
+        Say("");
+        if (warpOn)
+        {
+            Colored(ConsoleColor.Yellow, "Reflex 2 Frame Warp is ON in your settings.");
+            Say("In the game press F10 and turn the camera: the overlay should say \"NVIDIA Reflex 2 (NGX)\".");
+            Say("To turn it off: F10, Picture page, \"Reflex 2 Frame Warp (Experimental)\", off. Or run this with --frame-warp off.");
+        }
+        else
+        {
+            Colored(ConsoleColor.Yellow, "Reflex 2 Frame Warp is OFF. To turn it ON:");
+            Say("   1. Start the game and press F10.");
+            Say("   2. On the Picture page go down to \"Reflex 2 Frame Warp (Experimental)\".");
+            Say("   3. Set it to on (Enter, or A on a controller). It is saved and needs no restart.");
+            Say("   Then turn the camera: the F10 overlay should say \"NVIDIA Reflex 2 (NGX)\".");
+            Say("   Or, with the game closed, run this setup again and answer Y.");
+        }
+        Say("\"Frame Warp draw ahead\" and \"Frame Warp reach\" are on the same page.");
         Say("");
         Say("After you update " + P.Name + " in the launcher, " + P.Exe + " is the original again: run this once more (the fix is for " + P.Version + ").");
         Say("To undo everything, run this again and type U, or run it with --uninstall.");
@@ -596,6 +667,21 @@ static class Program
         {
             throw new Exception("Windows did not allow writing " + file + " (" + error.Message + "). Right-click this setup and choose Run as administrator.");
         }
+    }
+
+    // The value of name under [picture], lower case; "" when it is not set there.
+    static string GetPictureValue(string file, string name)
+    {
+        bool inside = false;
+        foreach (string line in Regex.Split(File.ReadAllText(file), "\r?\n"))
+        {
+            if (Regex.IsMatch(line, @"^\s*\[picture\]\s*$", RegexOptions.IgnoreCase)) { inside = true; continue; }
+            if (Regex.IsMatch(line, @"^\s*\[")) { inside = false; continue; }
+            if (!inside) continue;
+            Match found = Regex.Match(line, @"^\s*" + Regex.Escape(name) + @"\s*=\s*([^;]*)", RegexOptions.IgnoreCase);
+            if (found.Success) return found.Groups[1].Value.Trim().ToLowerInvariant();
+        }
+        return "";
     }
 
     // Sets name = value under [picture]. Returns true when the file was changed, false when it was so already.

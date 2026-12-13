@@ -1,5 +1,10 @@
 <#
-  Reflex 2 Frame Warp + smearing fix for VODKA v0.7.0 or Whiskey v0.1.1, set up so the normal launcher uses it.
+  Patched build 10 for VODKA v0.7.0 or Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix, frame generation up
+  to 6x), set up so the normal launcher uses it.
+
+  REFLEX 2 FRAME WARP IS OFF AFTER THE INSTALL. To turn it on, either:
+    - in the game: press F10, on the Picture page set "Reflex 2 Frame Warp (Experimental)" to on, or
+    - run this with -FrameWarp on.
 
   Run it in PowerShell:
       irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1 | iex
@@ -9,19 +14,19 @@
       & ([scriptblock]::Create((irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install.ps1))) -Uninstall
       -Steam               get nvngx_latewarp.dll from Steam (DepotDownloader, QR sign-in) instead of the bundled copy
       -SteamUser <name>    same, signing in with your Steam name instead of the QR code (DepotDownloader asks the password)
-      -Target vodka|whiskey   which one to set up. Left out, it is found by itself (vodka.exe or whiskey.exe in the
-                           folder, the launcher's saved path, or the one running), and asked for if neither is found
-      -Experimental        VODKA: install the experimental build 10 (steady slow pans, the controller foretold from
-                           the camera, settings in F10) instead of build 5; run without it to go back.
-                           Whiskey has only the experimental build 10, so it is installed with or without this.
-      -Ahead <value>       build 10 only: draw ahead, written to settings.ini (off, 0.4, 0.7, 1.0, 1.5 or 2.0; 0.7 unless set)
-      -Reach <value>       build 10 only: the most the warp turns a frame in degrees (1.0, 1.5, 1.9, 2.5, 3.0 or 4.0; 1.9 unless set)
-                           Both can also be changed in the game: F10, Picture.
+      -Target vodka|whiskey   which one to set up. Left out, you are asked first (with -Path, the folder says)
+      -FrameWarp on|off    turn Reflex 2 Frame Warp on or off in settings.ini. Left out, the setting is not
+                           touched: off on a new install, and as you had it if you set it before.
+      -Ahead <value>       draw ahead, written to settings.ini (off, 0.4, 0.7, 1.0, 1.5 or 2.0; 0.7 unless set)
+      -Reach <value>       the most the warp turns a frame in degrees (1.0, 1.5, 1.9, 2.5, 3.0 or 4.0; 1.9 unless set)
+                           All three can also be changed in the game: F10, Picture.
+      -Experimental        no longer needed (build 10 is the release); accepted and ignored.
 
   What it changes, all in your existing VODKA or Whiskey folder and your own Windows user:
     1. vodka.exe / whiskey.exe  -> the patched build (your original is kept as vodka-stock.exe / whiskey-stock.exe)
     2. dlss\nvngx_latewarp.dll  (only if it is not there already; from this repo's bundled copy, or from Steam)
-    3. settings.ini       -> frame_warp = on under [picture] (a copy is kept as settings.ini.before-fw)
+    3. settings.ini       -> only with -FrameWarp, -Ahead or -Reach: those lines under [picture] (a copy is kept
+                             as settings.ini.before-fw)
   Since build 5 the fix needs no environment variables: warp with frame generation and both smearing fixes
   are built into the patched vodka.exe. The three LARP_FRAME_WARP_* user variables an older run of this
   setup made are removed.
@@ -32,6 +37,7 @@ param(
     [switch]$Steam,
     [string]$SteamUser = '',
     [switch]$Experimental,
+    [string]$FrameWarp = '',
     [string]$Target = 'auto',
     [string]$Ahead = '',
     [string]$Reach = ''
@@ -44,6 +50,7 @@ function Invoke-VodkaFwSetup {
         [switch]$Steam,
         [string]$SteamUser = '',
         [switch]$Experimental,
+        [string]$FrameWarp = '',
         [string]$Target = 'auto',
         [string]$Ahead = '',
         [string]$Reach = ''
@@ -60,20 +67,17 @@ function Invoke-VodkaFwSetup {
             Name = 'VODKA'; Version = 'v0.7.0'; Exe = 'vodka.exe'; Launcher = 'vodka-launcher.exe'; Stock = 'vodka-stock.exe'
             Marker = 'VODKA-BUILD-ID'; StockStart = 'ad61e45'; Patched = '-fw-'; Base = 'app.skuza.vodka'
             Processes = @('vodka', 'vodka-launcher', 'vodka-fw'); File = 'vodka-fw.exe'
-            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw5/vodka-fw.exe'
-            Sha = 'F4B5C94C18105FAF4575EA7F7A7E898479F20A45EEF113304BF6264DCB93ABBD'
-            # Build 10, experimental (see the README).
-            NewUrl = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw10-experimental/vodka-fw.exe'
-            NewSha = '077758F18BB44422F0E5BE21C6749DD97EF5F2682C50C1B606091435D0D8539F'
+            # Build 10.
+            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw10/vodka-fw.exe'
+            Sha = '077758F18BB44422F0E5BE21C6749DD97EF5F2682C50C1B606091435D0D8539F'
         }
         whiskey = @{
             Name = 'Whiskey'; Version = 'v0.1.1'; Exe = 'whiskey.exe'; Launcher = 'whiskey-launcher.exe'; Stock = 'whiskey-stock.exe'
             Marker = 'WHISKEY-BUILD-ID'; StockStart = 'a0ffb059b5ea'; Patched = '^whiskey-0\.1\.1-fw'; Base = 'app.whiskey.launcher'
             Processes = @('whiskey', 'whiskey-launcher'); File = 'whiskey-fw.exe'
-            # Whiskey has only the experimental build 10.
-            Url = ''; Sha = ''
-            NewUrl = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw10-experimental/whiskey-fw.exe'
-            NewSha = '57C491D72CC0BD6915EA5FB6BC1E3EE29F7B887B72ECA8702A83D9F072DE1FBE'
+            # Build 10.
+            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw10/whiskey-fw.exe'
+            Sha = '57C491D72CC0BD6915EA5FB6BC1E3EE29F7B887B72ECA8702A83D9F072DE1FBE'
         }
     }
     $Target = $Target.Trim().ToLowerInvariant()
@@ -81,6 +85,8 @@ function Invoke-VodkaFwSetup {
     if (@('auto', 'vodka', 'whiskey') -notcontains $Target) { throw "-Target is 'vodka' or 'whiskey' (or left out to find it), not '$Target'." }
     $AheadValues = @('off', '0.4', '0.7', '1.0', '1.5', '2.0')
     $ReachValues = @('1.0', '1.5', '1.9', '2.5', '3.0', '4.0')
+    $FrameWarp = $FrameWarp.Trim().ToLowerInvariant()
+    if (@('', 'on', 'off') -notcontains $FrameWarp) { throw "-FrameWarp is 'on' or 'off', not '$FrameWarp'." }
     $Ahead = $Ahead.Trim().ToLowerInvariant()
     $Reach = $Reach.Trim()
     if ($Ahead -eq '0') { $Ahead = 'off' }
@@ -228,6 +234,17 @@ function Invoke-VodkaFwSetup {
         }
     }
 
+    function Get-PictureValue([string]$file, [string]$name) {
+        # The value of name under [picture], lower case; '' when it is not set there.
+        $in = $false
+        foreach ($line in ([IO.File]::ReadAllText($file) -split "`r?`n")) {
+            if ($line -match '^\s*\[picture\]\s*$') { $in = $true; continue }
+            if ($line -match '^\s*\[') { $in = $false; continue }
+            if ($in -and $line -match ('^\s*' + [regex]::Escape($name) + '\s*=\s*([^;]*)')) { return $Matches[1].Trim().ToLowerInvariant() }
+        }
+        return ''
+    }
+
     function Set-PictureValue([string]$file, [string]$name, [string]$value) {
         # Sets name = value under [picture]. Returns $true when the file was changed, $false when it was so already.
         $text = [IO.File]::ReadAllText($file)
@@ -349,9 +366,17 @@ function Invoke-VodkaFwSetup {
     # ---------------------------------------------------------------- find the install
 
     Say ''
-    Say 'Reflex 2 Frame Warp + smearing fix for VODKA v0.7.0 and Whiskey v0.1.1 (launcher setup)'
+    Say 'Patched build 10 for VODKA v0.7.0 and Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation'
 
     Step 'Finding your VODKA or Whiskey folder'
+    # Which one: asked for first, unless -Target or -Path already says.
+    if ($Target -eq 'auto' -and $Path -eq '' -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+        Say ''
+        Write-Host 'Which one do you play?' -ForegroundColor Yellow
+        Say '  1 = VODKA      2 = Whiskey'
+        [string]$which = Read-Host 'Type 1 or 2, then Enter'
+        if ($which.Trim() -eq '1') { $Target = 'vodka' } elseif ($which.Trim() -eq '2') { $Target = 'whiskey' } else { throw 'That was neither 1 nor 2. Run this again. Nothing was changed.' }
+    }
     $install = Find-Install
     $P = $Products[$install.Key]
     $dir = $install.Dir
@@ -364,15 +389,8 @@ function Invoke-VodkaFwSetup {
     }
     Assert-NotRunning $dir
 
-    # Which build: the experimental one when asked for, and always for Whiskey (it has no other).
-    $newBuild = ($Experimental -or $P.Url -eq '')
     $FwUrl = $P.Url
     $FwSha = $P.Sha
-    if ($newBuild) {
-        $FwUrl = $P.NewUrl
-        $FwSha = $P.NewSha
-        if (-not $Experimental -and -not $Uninstall) { Warn "$($P.Name) has only the experimental build 10, so that is what is installed." }
-    }
 
     # A portable launcher keeps its settings beside itself, otherwise in %APPDATA%\<the launcher's own folder>.
     $config = Read-LauncherConfig (Join-Path $dir 'launcher-config.json')
@@ -507,16 +525,11 @@ function Invoke-VodkaFwSetup {
 
         # ------------------------------------------------------------ 3. settings.ini
 
-        Step 'settings.ini: frame_warp = on'
-        $wanted = @(, @('frame_warp', 'on'))
-        if ($Ahead -ne '' -or $Reach -ne '') {
-            if ($newBuild) {
-                if ($Ahead -ne '') { $wanted += , @('frame_warp_ahead', $Ahead) }
-                if ($Reach -ne '') { $wanted += , @('frame_warp_reach', $Reach) }
-            } else {
-                Warn '-Ahead and -Reach are settings of build 10: add -Experimental to install it. They were left out.'
-            }
-        }
+        Step 'settings.ini'
+        $wanted = @()
+        if ($FrameWarp -ne '') { $wanted += , @('frame_warp', $FrameWarp) }
+        if ($Ahead -ne '') { $wanted += , @('frame_warp_ahead', $Ahead) }
+        if ($Reach -ne '') { $wanted += , @('frame_warp_reach', $Reach) }
         $dataDirs = @(
             (Get-ConfigPath $config 'dataDir'),
             (Join-Path $dir 'data'),
@@ -544,9 +557,20 @@ function Invoke-VodkaFwSetup {
                 Warn "Could not change $file (Set-PictureValue): $($_.Exception.Message)"
             }
         }
-        if (-not $settingsDone) {
+        if ($wanted.Count -eq 0) {
+            Good 'Nothing to change (no -FrameWarp, -Ahead or -Reach given).'
+        } elseif (-not $settingsDone) {
             Warn 'No settings.ini was changed. Start the game once from the launcher, close it, and run this again,'
-            Warn 'or add this line under [picture] in your settings.ini yourself:   frame_warp = on'
+            Warn 'or change the settings in the game: F10, Picture.'
+        }
+        # Frame Warp as the game will find it: on only if a settings.ini says so.
+        $warpOn = $false
+        foreach ($file in $settingsFiles) {
+            try {
+                if ((Get-PictureValue $file 'frame_warp') -eq 'on') { $warpOn = $true }
+            } catch {
+                Warn "Could not read $file (Get-PictureValue): $($_.Exception.Message)"
+            }
         }
 
         # ------------------------------------------------------------ 4. variables of older setups
@@ -564,15 +588,27 @@ function Invoke-VodkaFwSetup {
     Say ''
     Write-Host 'Done.' -ForegroundColor Green
     Say "Play as usual: open the $($P.Name) launcher and press Play. Frame generation can stay on."
-    Say 'In the game press F10 and turn the camera: the overlay should say "NVIDIA Reflex 2 (NGX)".'
-    if ($newBuild) { Say 'Build 10 lists Frame Warp, draw ahead and reach in F10 under Picture, where they can be changed while you play.' }
+    Say ''
+    if ($warpOn) {
+        Write-Host 'Reflex 2 Frame Warp is ON in your settings.' -ForegroundColor Yellow
+        Say 'In the game press F10 and turn the camera: the overlay should say "NVIDIA Reflex 2 (NGX)".'
+        Say 'To turn it off: F10, Picture page, "Reflex 2 Frame Warp (Experimental)", off. Or run this with -FrameWarp off.'
+    } else {
+        Write-Host 'Reflex 2 Frame Warp is OFF. To turn it ON:' -ForegroundColor Yellow
+        Say '   1. Start the game and press F10.'
+        Say '   2. On the Picture page go down to "Reflex 2 Frame Warp (Experimental)".'
+        Say '   3. Set it to on (Enter, or A on a controller). It is saved and needs no restart.'
+        Say '   Then turn the camera: the F10 overlay should say "NVIDIA Reflex 2 (NGX)".'
+        Say '   Or, with the game closed, run this again with -FrameWarp on.'
+    }
+    Say '"Frame Warp draw ahead" and "Frame Warp reach" are on the same page.'
     Say ''
     Say "After you update $($P.Name) in the launcher, $($P.Exe) is the original again: run this once more (the fix is for $($P.Version))."
     Say 'To undo everything, run this with -Uninstall (see the README).'
 }
 
 try {
-    Invoke-VodkaFwSetup -Path $Path -Uninstall:$Uninstall -Steam:$Steam -SteamUser $SteamUser -Experimental:$Experimental -Target $Target -Ahead $Ahead -Reach $Reach
+    Invoke-VodkaFwSetup -Path $Path -Uninstall:$Uninstall -Steam:$Steam -SteamUser $SteamUser -Experimental:$Experimental -FrameWarp $FrameWarp -Target $Target -Ahead $Ahead -Reach $Reach
 } catch {
     Write-Host ''
     Write-Host "Stopped: $($_.Exception.Message)" -ForegroundColor Red
