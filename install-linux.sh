@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reflex 2 Frame Warp + smearing fix for VODKA v0.7.1 on Linux (Proton or Wine, started with linux/run.sh).
+# Reflex 2 Frame Warp + smearing fix for VODKA v0.7.3 on Linux (Proton or Wine, started with linux/run.sh).
 #
 #   cd /path/to/vodka      # the folder with vodka.exe and linux/run.sh
 #   curl -fsSL https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install-linux.sh | bash
@@ -16,10 +16,10 @@
 # Since build 5 the fix needs no environment variables, so you keep starting the game with linux/run.sh.
 set -euo pipefail
 
-VODKA_COMMIT=0585b40      # VODKA v0.7.1
-VODKA_NAME=v0.7.1
-FW_URL=https://github.com/tomk134/vodka-fw/releases/download/v0.7.1-fw12/vodka-fw.exe
-FW_SHA=c228fad9af9f25f5c0a0614427ef28702004edcdb273b3b9a6e0bb0c2ffc57e4
+VODKA_COMMIT=8ae22b0      # VODKA v0.7.3
+VODKA_NAME=v0.7.3
+FW_URL=https://github.com/tomk134/vodka-fw/releases/download/v0.7.3-fw21/vodka-fw.exe
+FW_SHA=f81f6a9c28302d2223d899fd8bf43966ee71e4a3ebf7175833f25a23b386d35a
 DLL_URL=https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/download/v0.7.0-fw5/nvngx_latewarp.dll
 DLL_SHA=4cd075c1602458f731480db39c8c84965fb15c36e77c5ecc3304a6c199a893d2
 TITLE_ID=7952987A

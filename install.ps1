@@ -1,5 +1,5 @@
 <#
-  Patched build 12 for VODKA v0.7.1, or build 16 for Whiskey v0.1.2 (Reflex 2 Frame Warp, smearing fix, frame generation up
+  Patched build 21 for VODKA v0.7.3, or build 16 for Whiskey v0.1.2 (Reflex 2 Frame Warp, smearing fix, frame generation up
   to 6x), set up so the normal launcher uses it.
 
   REFLEX 2 FRAME WARP IS OFF AFTER THE INSTALL. To turn it on, either:
@@ -80,12 +80,12 @@ function Invoke-VodkaFwSetup {
     # launcher settings folder; the patched builds come from the same source changes.
     $Products = @{
         vodka = @{
-            Name = 'VODKA'; Version = 'v0.7.1'; Exe = 'vodka.exe'; Launcher = 'vodka-launcher.exe'; Stock = 'vodka-stock.exe'
-            Marker = 'VODKA-BUILD-ID'; StockStart = '0585b40'; Patched = '-fw-'; PatchedNow = '-fw-v0\.7\.1-'; Base = 'app.skuza.vodka'
+            Name = 'VODKA'; Version = 'v0.7.3'; Exe = 'vodka.exe'; Launcher = 'vodka-launcher.exe'; Stock = 'vodka-stock.exe'
+            Marker = 'VODKA-BUILD-ID'; StockStart = '8ae22b0'; Patched = '-fw-'; PatchedNow = '-fw-v0\.7\.3-'; Base = 'app.skuza.vodka'
             Processes = @('vodka', 'vodka-launcher', 'vodka-fw'); File = 'vodka-fw.exe'
-            # Build 12: build 11 on VODKA v0.7.1.
-            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.1-fw12/vodka-fw.exe'
-            Sha = 'C228FAD9AF9F25F5C0A0614427EF28702004EDCDB273B3B9A6E0BB0C2FFC57E4'
+            # Build 21: the same changes on VODKA v0.7.3.
+            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.3-fw21/vodka-fw.exe'
+            Sha = 'F81F6A9C28302D2223D899FD8BF43966EE71E4A3EBF7175833F25A23B386D35A'
         }
         whiskey = @{
             Name = 'Whiskey'; Version = 'v0.1.2'; Exe = 'whiskey.exe'; Launcher = 'whiskey-launcher.exe'; Stock = 'whiskey-stock.exe'
@@ -399,7 +399,7 @@ function Invoke-VodkaFwSetup {
     # ---------------------------------------------------------------- find the install
 
     Say ''
-    Say 'Patched build 12 for VODKA v0.7.1, build 16 for Whiskey v0.1.2: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation'
+    Say 'Patched build 21 for VODKA v0.7.3, build 16 for Whiskey v0.1.2: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation'
 
     Step 'Finding your VODKA or Whiskey folder'
     # Which one: asked for first, unless -Target or -Path already says.

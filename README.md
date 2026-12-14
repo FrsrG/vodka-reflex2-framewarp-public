@@ -6,11 +6,15 @@ measured on one PC. This is a setup guide and test notes, not a mod: nothing her
 **Smearing, ghosting or bands at the top and bottom with frame generation?** No setting fixes that on stock
 VODKA. See [FIX-SMEARING.md](FIX-SMEARING.md) for the patched build and how to move to it with your saves.
 
-## One-click setup for VODKA or Whiskey (build 12 / build 16)
+## One-click setup for VODKA or Whiskey (build 21 / build 16)
 
-For VODKA v0.7.1 (build 12) or [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.2 (build 16), played through their launcher.
-Both are build 11 moved to the new versions. **They build clean, but neither has been played through yet** (build 16 was only
-started as far as the menu on one PC); `--uninstall` puts your original back.
+> **Whiskey:** the Whiskey repository has been taken down. `whiskey-fw.exe` (build 16, for Whiskey v0.1.2) is
+> still here for anyone who already has Whiskey v0.1.2, but it gets no updates for now. I'll add an update once
+> Whiskey is merged into Tequila 0.3.0.
+
+For VODKA v0.7.3 (build 21) or Whiskey v0.1.2 (build 16), played through their launcher.
+Build 21 is the same set of changes moved to VODKA v0.7.3. **It builds clean and starts as far as the menu on one PC, but it has
+not been played through yet**; `--uninstall` puts your original back.
 Close the game and the launcher, then:
 
 **Download [vodka-fw-setup.exe](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/latest/download/vodka-fw-setup.exe) and run it.**
@@ -80,7 +84,7 @@ It finds your Whiskey folder (or asks for it) and:
   preset M, and the Ultimate Edition and Vice City Pack add-ons marked as owned, the same as the launcher's
   two switches for them (delete the `LARP_OWNED` line in `launch.ps1` if you do not own them). Your saves, key bindings and shader cache stay where the launcher had them (it prints the folders).
 
-Already ran it? Run the same line again: it updates the exe to build 12 and adds the missing DLL.
+Already ran it? Run the same line again: it updates the exe to build 21 and adds the missing DLL.
 
 Everything it sets can be changed in the game with F10. Frame generation above 2x needs an RTX 50 card; on
 another card pick a lower one in F10. It needs the DLSS and Streamline runtime files your launcher downloads
@@ -142,8 +146,9 @@ PowerShell options:
   window shows Steam's QR sign-in: scan it with the Steam app. The script never sees your sign-in, and it only does
   this when you add `-Steam`. Close that window and it uses the bundled copy instead.
 - **After a VODKA or Whiskey update** in the launcher, the exe is the original again: run the setup once more.
-  The builds are for VODKA v0.7.1 and Whiskey v0.1.2 only and the setup refuses other versions. Still on VODKA
-  v0.7.0 or Whiskey v0.1.1? Update in the launcher first, or take build 11 from
+  The builds are for VODKA v0.7.3 and Whiskey v0.1.2 only and the setup refuses other versions. Still on an
+  older VODKA? Update in the launcher first, or take build 12 for v0.7.1 from
+  [v0.7.1-fw16](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.1-fw16) or build 11 for v0.7.0 from
   [v0.7.0-fw11](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.0-fw11).
 
 The setup exe takes the same as options: `--vodka`, `--whiskey`, `--frame-warp on|off`, `--truekeys on|off`, `--ahead`, `--reach`,
@@ -189,7 +194,8 @@ of F10 sitting on **"calibrating camera..."** while walking with a controller.
   1.9 unless set; higher follows fast turns further and smears more at the edges). They are `frame_warp`,
   `frame_warp_ahead` and `frame_warp_reach` in `settings.ini`.
 - **Frame generation up to 6x** (5x and 6x need a card and driver that offer them).
-- **Whiskey:** the same changes built on [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.2.
+- **Whiskey:** the same changes built on Whiskey v0.1.2 (build 16). The Whiskey repository has been taken down;
+  an update follows once Whiskey is merged into Tequila 0.3.0.
 
 **About antivirus warnings:** the setup exe is not code-signed and carries two patched programs packed inside
 that it writes over another program's exe. Machine-learning antivirus engines flag that shape, Microsoft
@@ -259,7 +265,7 @@ The idea comes from chasm's [reflex2-framewarp-reshade](https://github.com/chasm
 
 ### Linux (experimental)
 
-For VODKA v0.7.1 started with `linux/run.sh` (Proton or Wine). From the folder with `vodka.exe` and `linux/run.sh`:
+For VODKA v0.7.3 started with `linux/run.sh` (Proton or Wine). From the folder with `vodka.exe` and `linux/run.sh`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install-linux.sh | bash

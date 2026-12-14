@@ -1,4 +1,4 @@
-// vodka-fw-setup.exe: patched build 12 for VODKA v0.7.1, or build 16 for Whiskey v0.1.2 (Reflex 2 Frame Warp, smearing fix,
+// vodka-fw-setup.exe: patched build 21 for VODKA v0.7.3, or build 16 for Whiskey v0.1.2 (Reflex 2 Frame Warp, smearing fix,
 // 6x frame generation), set up so the normal launcher uses it. Everything it needs is packed inside; it
 // downloads nothing. Reflex 2 Frame Warp stays off unless it is turned on: here when asked, with
 // --frame-warp on, or in the game (F10, Picture).
@@ -54,9 +54,9 @@ static class Program
 
     static readonly Product Vodka = new Product
     {
-        Name = "VODKA", Version = "v0.7.1", Exe = "vodka.exe", Launcher = "vodka-launcher.exe", Stock = "vodka-stock.exe",
-        Marker = "VODKA-BUILD-ID", StockStart = "0585b40", Patched = "-fw-", PatchedNow = @"-fw-v0\.7\.1-", Build = "12", Base = "app.skuza.vodka",
-        Resource = "vodka-fw.exe.gz", Sha = "C228FAD9AF9F25F5C0A0614427EF28702004EDCDB273B3B9A6E0BB0C2FFC57E4",
+        Name = "VODKA", Version = "v0.7.3", Exe = "vodka.exe", Launcher = "vodka-launcher.exe", Stock = "vodka-stock.exe",
+        Marker = "VODKA-BUILD-ID", StockStart = "8ae22b0", Patched = "-fw-", PatchedNow = @"-fw-v0\.7\.3-", Build = "21", Base = "app.skuza.vodka",
+        Resource = "vodka-fw.exe.gz", Sha = "F81F6A9C28302D2223D899FD8BF43966EE71E4A3EBF7175833F25A23B386D35A",
         Processes = new string[] { "vodka", "vodka-launcher", "vodka-fw" },
     };
 
@@ -205,7 +205,7 @@ static class Program
         }
 
         Say("");
-        Say("Patched build 12 for VODKA v0.7.1, build 16 for Whiskey v0.1.2: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation");
+        Say("Patched build 21 for VODKA v0.7.3, build 16 for Whiskey v0.1.2: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation");
 
         // Which one: asked for first, unless an option or a folder already says.
         if (asked == null && given == "" && !noPause && !Console.IsInputRedirected)
