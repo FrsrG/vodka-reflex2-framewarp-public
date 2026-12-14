@@ -6,9 +6,11 @@ measured on one PC. This is a setup guide and test notes, not a mod: nothing her
 **Smearing, ghosting or bands at the top and bottom with frame generation?** No setting fixes that on stock
 VODKA. See [FIX-SMEARING.md](FIX-SMEARING.md) for the patched build and how to move to it with your saves.
 
-## One-click setup for VODKA or Whiskey (build 11)
+## One-click setup for VODKA or Whiskey (build 12 / build 11)
 
-For VODKA v0.7.0 or [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.1, played through their launcher.
+For VODKA v0.7.1 (build 12) or [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.1 (build 11), played through their launcher.
+Build 12 is build 11 moved to VODKA v0.7.1, plus the fix for coloured outlines at water. **It builds clean and its unit tests pass, but it
+has not been played yet**; `--uninstall` puts your original back.
 Close the game and the launcher, then:
 
 **Download [vodka-fw-setup.exe](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/latest/download/vodka-fw-setup.exe) and run it.**
@@ -122,7 +124,7 @@ started with truekeys. Other truekeys versions are untested.
 
 Saves, cache and settings stay where they are:
 
-- `vodka.exe` / `whiskey.exe` becomes the patched build 11. Your original is kept beside it as
+- `vodka.exe` / `whiskey.exe` becomes the patched build (12 for VODKA, 11 for Whiskey). Your original is kept beside it as
   `vodka-stock.exe` / `whiskey-stock.exe`.
 - `nvngx_latewarp.dll` is put into your `dlss` folder if it is not there (SHA-256 and NVIDIA signature checked),
   so Frame Warp is ready when you turn it on. The PowerShell setup downloads the copy bundled in this repo;
@@ -142,7 +144,9 @@ PowerShell options:
   window shows Steam's QR sign-in: scan it with the Steam app. The script never sees your sign-in, and it only does
   this when you add `-Steam`. Close that window and it uses the bundled copy instead.
 - **After a VODKA or Whiskey update** in the launcher, the exe is the original again: run the setup once more.
-  The build is for VODKA v0.7.0 and Whiskey v0.1.1 only and the setup refuses other versions.
+  The build is for VODKA v0.7.1 and Whiskey v0.1.1 only and the setup refuses other versions. Still on VODKA
+  v0.7.0? Update it in the launcher first, or take build 11 from
+  [v0.7.0-fw11](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.0-fw11).
 
 The setup exe takes the same as options: `--vodka`, `--whiskey`, `--frame-warp on|off`, `--truekeys on|off`, `--ahead`, `--reach`,
 `--uninstall`.
@@ -257,7 +261,7 @@ The idea comes from chasm's [reflex2-framewarp-reshade](https://github.com/chasm
 
 ### Linux (experimental)
 
-For VODKA v0.7.0 started with `linux/run.sh` (Proton or Wine). From the folder with `vodka.exe` and `linux/run.sh`:
+For VODKA v0.7.1 started with `linux/run.sh` (Proton or Wine). From the folder with `vodka.exe` and `linux/run.sh`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/main/install-linux.sh | bash

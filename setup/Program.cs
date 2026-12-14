@@ -1,4 +1,4 @@
-// vodka-fw-setup.exe: patched build 11 for VODKA v0.7.0 or Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix,
+// vodka-fw-setup.exe: patched build 12 for VODKA v0.7.1, or build 11 for Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix,
 // 6x frame generation), set up so the normal launcher uses it. Everything it needs is packed inside; it
 // downloads nothing. Reflex 2 Frame Warp stays off unless it is turned on: here when asked, with
 // --frame-warp on, or in the game (F10, Picture).
@@ -48,22 +48,22 @@ static class Program
     // launcher settings folder; the patched builds come from the same source changes.
     sealed class Product
     {
-        public string Name, Version, Exe, Launcher, Stock, Marker, StockStart, Patched, Base, Resource, Sha;
+        public string Name, Version, Exe, Launcher, Stock, Marker, StockStart, Patched, PatchedNow, Build, Base, Resource, Sha;
         public string[] Processes;
     }
 
     static readonly Product Vodka = new Product
     {
-        Name = "VODKA", Version = "v0.7.0", Exe = "vodka.exe", Launcher = "vodka-launcher.exe", Stock = "vodka-stock.exe",
-        Marker = "VODKA-BUILD-ID", StockStart = "ad61e45", Patched = "-fw-", Base = "app.skuza.vodka",
-        Resource = "vodka-fw.exe.gz", Sha = "8E5EDF8C0C81540E2FE526C0D8C380E471C6403035207514279530422A2C3C49",
+        Name = "VODKA", Version = "v0.7.1", Exe = "vodka.exe", Launcher = "vodka-launcher.exe", Stock = "vodka-stock.exe",
+        Marker = "VODKA-BUILD-ID", StockStart = "0585b40", Patched = "-fw-", PatchedNow = @"-fw-v0\.7\.1-", Build = "12", Base = "app.skuza.vodka",
+        Resource = "vodka-fw.exe.gz", Sha = "C228FAD9AF9F25F5C0A0614427EF28702004EDCDB273B3B9A6E0BB0C2FFC57E4",
         Processes = new string[] { "vodka", "vodka-launcher", "vodka-fw" },
     };
 
     static readonly Product Whiskey = new Product
     {
         Name = "Whiskey", Version = "v0.1.1", Exe = "whiskey.exe", Launcher = "whiskey-launcher.exe", Stock = "whiskey-stock.exe",
-        Marker = "WHISKEY-BUILD-ID", StockStart = "a0ffb059b5ea", Patched = @"^whiskey-0\.1\.1-fw", Base = "app.whiskey.launcher",
+        Marker = "WHISKEY-BUILD-ID", StockStart = "a0ffb059b5ea", Patched = @"^whiskey-0\.1\.1-fw", PatchedNow = @"^whiskey-0\.1\.1-fw", Build = "11", Base = "app.whiskey.launcher",
         Resource = "whiskey-fw.exe.gz", Sha = "FCE74DB2B0658E3FC1393427359AC6D2ED8644AA9F03A9DCBF118ACA17D60089",
         Processes = new string[] { "whiskey", "whiskey-launcher" },
     };
@@ -205,7 +205,7 @@ static class Program
         }
 
         Say("");
-        Say("Patched build 11 for VODKA v0.7.0 and Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation");
+        Say("Patched build 12 for VODKA v0.7.1, build 11 for Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation");
 
         // Which one: asked for first, unless an option or a folder already says.
         if (asked == null && given == "" && !noPause && !Console.IsInputRedirected)
@@ -275,8 +275,13 @@ static class Program
             throw new Exception("This fix is made for " + P.Name + " " + P.Version + ", and yours is another version (build " + build + "). Update " + P.Name + " to " + P.Version
                 + " in the launcher and run this again. If yours is newer than " + P.Version + ", the fix has not been moved to it yet. Nothing was changed.");
         }
+        if (patched && !System.Text.RegularExpressions.Regex.IsMatch(build, P.PatchedNow))
+        {
+            throw new Exception(P.Exe + " is a patched build made for an older " + P.Name + " (build " + build + "). Update " + P.Name + " to " + P.Version
+                + " in the launcher first (that puts the original " + P.Exe + " back) and run this again. Nothing was changed.");
+        }
         if (current) Good(P.Exe + " is already the patched build (" + build + ").");
-        else if (patched) Good(P.Exe + " is another patched build (" + build + "); it will be replaced by build 11.");
+        else if (patched) Good(P.Exe + " is another patched build (" + build + "); it will be replaced by build " + P.Build + ".");
         else Good("Original " + P.Name + " " + P.Version + " (build " + build + ").");
 
         byte[] fw = Unpack(P.Resource);

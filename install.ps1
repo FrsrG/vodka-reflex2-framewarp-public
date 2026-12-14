@@ -1,5 +1,5 @@
 <#
-  Patched build 11 for VODKA v0.7.0 or Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix, frame generation up
+  Patched build 12 for VODKA v0.7.1, or build 11 for Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix, frame generation up
   to 6x), set up so the normal launcher uses it.
 
   REFLEX 2 FRAME WARP IS OFF AFTER THE INSTALL. To turn it on, either:
@@ -80,16 +80,16 @@ function Invoke-VodkaFwSetup {
     # launcher settings folder; the patched builds come from the same source changes.
     $Products = @{
         vodka = @{
-            Name = 'VODKA'; Version = 'v0.7.0'; Exe = 'vodka.exe'; Launcher = 'vodka-launcher.exe'; Stock = 'vodka-stock.exe'
-            Marker = 'VODKA-BUILD-ID'; StockStart = 'ad61e45'; Patched = '-fw-'; Base = 'app.skuza.vodka'
+            Name = 'VODKA'; Version = 'v0.7.1'; Exe = 'vodka.exe'; Launcher = 'vodka-launcher.exe'; Stock = 'vodka-stock.exe'
+            Marker = 'VODKA-BUILD-ID'; StockStart = '0585b40'; Patched = '-fw-'; PatchedNow = '-fw-v0\.7\.1-'; Base = 'app.skuza.vodka'
             Processes = @('vodka', 'vodka-launcher', 'vodka-fw'); File = 'vodka-fw.exe'
-            # Build 11.
-            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw11/vodka-fw.exe'
-            Sha = '8E5EDF8C0C81540E2FE526C0D8C380E471C6403035207514279530422A2C3C49'
+            # Build 12: build 11 on VODKA v0.7.1.
+            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.1-fw12/vodka-fw.exe'
+            Sha = 'C228FAD9AF9F25F5C0A0614427EF28702004EDCDB273B3B9A6E0BB0C2FFC57E4'
         }
         whiskey = @{
             Name = 'Whiskey'; Version = 'v0.1.1'; Exe = 'whiskey.exe'; Launcher = 'whiskey-launcher.exe'; Stock = 'whiskey-stock.exe'
-            Marker = 'WHISKEY-BUILD-ID'; StockStart = 'a0ffb059b5ea'; Patched = '^whiskey-0\.1\.1-fw'; Base = 'app.whiskey.launcher'
+            Marker = 'WHISKEY-BUILD-ID'; StockStart = 'a0ffb059b5ea'; Patched = '^whiskey-0\.1\.1-fw'; PatchedNow = '^whiskey-0\.1\.1-fw'; Base = 'app.whiskey.launcher'
             Processes = @('whiskey', 'whiskey-launcher'); File = 'whiskey-fw.exe'
             # Build 11.
             Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw11/whiskey-fw.exe'
@@ -399,7 +399,7 @@ function Invoke-VodkaFwSetup {
     # ---------------------------------------------------------------- find the install
 
     Say ''
-    Say 'Patched build 11 for VODKA v0.7.0 and Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation'
+    Say 'Patched build 12 for VODKA v0.7.1, build 11 for Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation'
 
     Step 'Finding your VODKA or Whiskey folder'
     # Which one: asked for first, unless -Target or -Path already says.
@@ -472,6 +472,9 @@ function Invoke-VodkaFwSetup {
     $isPatched = ($build -match $P.Patched)
     if (-not $isPatched -and -not $build.StartsWith($P.StockStart)) {
         throw "This fix is made for $($P.Name) $($P.Version), and yours is another version (build $build). Update $($P.Name) to $($P.Version) in the launcher and run this again. If yours is newer than $($P.Version), the fix has not been moved to it yet. Nothing was changed."
+    }
+    if ($isPatched -and $build -notmatch $P.PatchedNow) {
+        throw "$($P.Exe) is a patched build made for an older $($P.Name) (build $build). Update $($P.Name) to $($P.Version) in the launcher first (that puts the original $($P.Exe) back) and run this again. Nothing was changed."
     }
     if ($isPatched) {
         if ((Get-Sha $exe) -eq $FwSha) {
