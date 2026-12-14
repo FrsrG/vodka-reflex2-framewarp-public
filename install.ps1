@@ -1,5 +1,5 @@
 <#
-  Patched build 12 for VODKA v0.7.1, or build 11 for Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix, frame generation up
+  Patched build 12 for VODKA v0.7.1, or build 16 for Whiskey v0.1.2 (Reflex 2 Frame Warp, smearing fix, frame generation up
   to 6x), set up so the normal launcher uses it.
 
   REFLEX 2 FRAME WARP IS OFF AFTER THE INSTALL. To turn it on, either:
@@ -23,8 +23,8 @@
       -Reach <value>       the most the warp turns a frame in degrees (1.0, 1.5, 1.9, 2.5, 3.0 or 4.0; 1.9 unless set)
                            All of these can also be changed in the game: F10, Picture.
       -Experimental        no longer needed (build 11 is the release); accepted and ignored.
-      -Preset tomk134      Whiskey only: the author's whole setup. It installs Whiskey build 12 (build 11 plus the
-                           fix for coloured outlines at water) and gets the Ray Reconstruction DLL from NVIDIA
+      -Preset tomk134      Whiskey only: the author's whole setup. It installs the same Whiskey build 16
+                           and gets the Ray Reconstruction DLL from NVIDIA
                            when it is missing. Besides the patched exe it writes these to
                            settings.ini: DLSS at native resolution (no upscaling) with Ray Reconstruction, DLSS
                            frame generation 6x, Reflex boost, Frame Warp on, motion blur off; and it puts play.cmd
@@ -76,7 +76,7 @@ function Invoke-VodkaFwSetup {
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    # What is set up: VODKA or Whiskey (a fork built on VODKA v0.7.0). Each has its own exe, launcher and
+    # What is set up: VODKA or Whiskey (a fork built on VODKA v0.7.1). Each has its own exe, launcher and
     # launcher settings folder; the patched builds come from the same source changes.
     $Products = @{
         vodka = @{
@@ -88,12 +88,12 @@ function Invoke-VodkaFwSetup {
             Sha = 'C228FAD9AF9F25F5C0A0614427EF28702004EDCDB273B3B9A6E0BB0C2FFC57E4'
         }
         whiskey = @{
-            Name = 'Whiskey'; Version = 'v0.1.1'; Exe = 'whiskey.exe'; Launcher = 'whiskey-launcher.exe'; Stock = 'whiskey-stock.exe'
-            Marker = 'WHISKEY-BUILD-ID'; StockStart = 'a0ffb059b5ea'; Patched = '^whiskey-0\.1\.1-fw'; PatchedNow = '^whiskey-0\.1\.1-fw'; Base = 'app.whiskey.launcher'
+            Name = 'Whiskey'; Version = 'v0.1.2'; Exe = 'whiskey.exe'; Launcher = 'whiskey-launcher.exe'; Stock = 'whiskey-stock.exe'
+            Marker = 'WHISKEY-BUILD-ID'; StockStart = 'ea9e3187d056'; Patched = '^whiskey-0\.1\.\d+-fw'; PatchedNow = '^whiskey-0\.1\.2-fw'; Base = 'app.whiskey.launcher'
             Processes = @('whiskey', 'whiskey-launcher'); File = 'whiskey-fw.exe'
-            # Build 11.
-            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.0-fw11/whiskey-fw.exe'
-            Sha = 'FCE74DB2B0658E3FC1393427359AC6D2ED8644AA9F03A9DCBF118ACA17D60089'
+            # Build 16: build 11 on Whiskey v0.1.2, plus an opt-in rain fix.
+            Url = 'https://github.com/tomk134/vodka-fw/releases/download/v0.7.1-fw16/whiskey-fw.exe'
+            Sha = '158538E9237024A284C82E90DA13B394EF8EF409FF1CCE6287E429C4D726AB3F'
         }
     }
     $Target = $Target.Trim().ToLowerInvariant()
@@ -399,7 +399,7 @@ function Invoke-VodkaFwSetup {
     # ---------------------------------------------------------------- find the install
 
     Say ''
-    Say 'Patched build 12 for VODKA v0.7.1, build 11 for Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation'
+    Say 'Patched build 12 for VODKA v0.7.1, build 16 for Whiskey v0.1.2: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation'
 
     Step 'Finding your VODKA or Whiskey folder'
     # Which one: asked for first, unless -Target or -Path already says.
@@ -424,11 +424,6 @@ function Invoke-VodkaFwSetup {
 
     $FwUrl = $P.Url
     $FwSha = $P.Sha
-    if ($Preset -ne '') {
-        # The preset takes Whiskey build 12: build 11 plus the fix for the coloured outlines at water.
-        $FwUrl = 'https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/download/whiskey-0.1.1-fw12/whiskey-fw.exe'
-        $FwSha = 'A3CB04CAB1F449D0B0A51B78A8866112C44035F20ED1D7A4F50F9A8D8E678C67'
-    }
 
     # A portable launcher keeps its settings beside itself, otherwise in %APPDATA%\<the launcher's own folder>.
     $config = Read-LauncherConfig (Join-Path $dir 'launcher-config.json')

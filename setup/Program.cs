@@ -1,4 +1,4 @@
-// vodka-fw-setup.exe: patched build 12 for VODKA v0.7.1, or build 11 for Whiskey v0.1.1 (Reflex 2 Frame Warp, smearing fix,
+// vodka-fw-setup.exe: patched build 12 for VODKA v0.7.1, or build 16 for Whiskey v0.1.2 (Reflex 2 Frame Warp, smearing fix,
 // 6x frame generation), set up so the normal launcher uses it. Everything it needs is packed inside; it
 // downloads nothing. Reflex 2 Frame Warp stays off unless it is turned on: here when asked, with
 // --frame-warp on, or in the game (F10, Picture).
@@ -44,7 +44,7 @@ using System.Windows.Forms;
 
 static class Program
 {
-    // What is set up: VODKA, or Whiskey (a fork built on VODKA v0.7.0). Each has its own exe, launcher and
+    // What is set up: VODKA, or Whiskey (a fork built on VODKA v0.7.1). Each has its own exe, launcher and
     // launcher settings folder; the patched builds come from the same source changes.
     sealed class Product
     {
@@ -62,9 +62,9 @@ static class Program
 
     static readonly Product Whiskey = new Product
     {
-        Name = "Whiskey", Version = "v0.1.1", Exe = "whiskey.exe", Launcher = "whiskey-launcher.exe", Stock = "whiskey-stock.exe",
-        Marker = "WHISKEY-BUILD-ID", StockStart = "a0ffb059b5ea", Patched = @"^whiskey-0\.1\.1-fw", PatchedNow = @"^whiskey-0\.1\.1-fw", Build = "11", Base = "app.whiskey.launcher",
-        Resource = "whiskey-fw.exe.gz", Sha = "FCE74DB2B0658E3FC1393427359AC6D2ED8644AA9F03A9DCBF118ACA17D60089",
+        Name = "Whiskey", Version = "v0.1.2", Exe = "whiskey.exe", Launcher = "whiskey-launcher.exe", Stock = "whiskey-stock.exe",
+        Marker = "WHISKEY-BUILD-ID", StockStart = "ea9e3187d056", Patched = @"^whiskey-0\.1\.\d+-fw", PatchedNow = @"^whiskey-0\.1\.2-fw", Build = "16", Base = "app.whiskey.launcher",
+        Resource = "whiskey-fw.exe.gz", Sha = "158538E9237024A284C82E90DA13B394EF8EF409FF1CCE6287E429C4D726AB3F",
         Processes = new string[] { "whiskey", "whiskey-launcher" },
     };
 
@@ -205,7 +205,7 @@ static class Program
         }
 
         Say("");
-        Say("Patched build 12 for VODKA v0.7.1, build 11 for Whiskey v0.1.1: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation");
+        Say("Patched build 12 for VODKA v0.7.1, build 16 for Whiskey v0.1.2: Reflex 2 Frame Warp (off until you turn it on), smearing fix, 6x frame generation");
 
         // Which one: asked for first, unless an option or a folder already says.
         if (asked == null && given == "" && !noPause && !Console.IsInputRedirected)

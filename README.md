@@ -6,11 +6,11 @@ measured on one PC. This is a setup guide and test notes, not a mod: nothing her
 **Smearing, ghosting or bands at the top and bottom with frame generation?** No setting fixes that on stock
 VODKA. See [FIX-SMEARING.md](FIX-SMEARING.md) for the patched build and how to move to it with your saves.
 
-## One-click setup for VODKA or Whiskey (build 12 / build 11)
+## One-click setup for VODKA or Whiskey (build 12 / build 16)
 
-For VODKA v0.7.1 (build 12) or [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.1 (build 11), played through their launcher.
-Build 12 is build 11 moved to VODKA v0.7.1, plus the fix for coloured outlines at water. **It builds clean and its unit tests pass, but it
-has not been played yet**; `--uninstall` puts your original back.
+For VODKA v0.7.1 (build 12) or [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.2 (build 16), played through their launcher.
+Both are build 11 moved to the new versions. **They build clean, but neither has been played through yet** (build 16 was only
+started as far as the menu on one PC); `--uninstall` puts your original back.
 Close the game and the launcher, then:
 
 **Download [vodka-fw-setup.exe](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/latest/download/vodka-fw-setup.exe) and run it.**
@@ -58,7 +58,7 @@ when you ask it to. *Frame Warp draw ahead* and *Frame Warp reach* are on the sa
 
 ## My whole Whiskey setup in one line
 
-For Whiskey v0.1.1 only. This sets a Whiskey install up the way I play it, not just the patched exe. Close the
+For Whiskey v0.1.2 only. This sets a Whiskey install up the way I play it, not just the patched exe. Close the
 game and the launcher, then in PowerShell:
 
 ```powershell
@@ -67,10 +67,8 @@ irm https://raw.githubusercontent.com/tomk134/vodka-reflex2-framewarp-public/mai
 
 It finds your Whiskey folder (or asks for it) and:
 
-- puts the patched `whiskey.exe` and `nvngx_latewarp.dll` in place, as the normal setup does. Here it is
-  **build 12**: build 11 plus the fix for red, blue or purple outlines around plants and shores seen against
-  water (a [pre-release](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/whiskey-0.1.1-fw12);
-  the normal setup stays on build 11);
+- puts the patched `whiskey.exe` and `nvngx_latewarp.dll` in place, as the normal setup does (the same
+  build 16; Whiskey v0.1.2 itself now has the fix for coloured outlines at water);
 - downloads **`nvngx_dlssd.dll` (Ray Reconstruction)** from NVIDIA's DLSS repository when it is missing,
   checked by its SHA-256 and NVIDIA's signature. Whiskey's own runtime download leaves that file out, and
   without it the game runs with no Ray Reconstruction;
@@ -124,7 +122,7 @@ started with truekeys. Other truekeys versions are untested.
 
 Saves, cache and settings stay where they are:
 
-- `vodka.exe` / `whiskey.exe` becomes the patched build (12 for VODKA, 11 for Whiskey). Your original is kept beside it as
+- `vodka.exe` / `whiskey.exe` becomes the patched build (12 for VODKA, 16 for Whiskey). Your original is kept beside it as
   `vodka-stock.exe` / `whiskey-stock.exe`.
 - `nvngx_latewarp.dll` is put into your `dlss` folder if it is not there (SHA-256 and NVIDIA signature checked),
   so Frame Warp is ready when you turn it on. The PowerShell setup downloads the copy bundled in this repo;
@@ -144,8 +142,8 @@ PowerShell options:
   window shows Steam's QR sign-in: scan it with the Steam app. The script never sees your sign-in, and it only does
   this when you add `-Steam`. Close that window and it uses the bundled copy instead.
 - **After a VODKA or Whiskey update** in the launcher, the exe is the original again: run the setup once more.
-  The build is for VODKA v0.7.1 and Whiskey v0.1.1 only and the setup refuses other versions. Still on VODKA
-  v0.7.0? Update it in the launcher first, or take build 11 from
+  The builds are for VODKA v0.7.1 and Whiskey v0.1.2 only and the setup refuses other versions. Still on VODKA
+  v0.7.0 or Whiskey v0.1.1? Update in the launcher first, or take build 11 from
   [v0.7.0-fw11](https://github.com/tomk134/vodka-reflex2-framewarp-public/releases/tag/v0.7.0-fw11).
 
 The setup exe takes the same as options: `--vodka`, `--whiskey`, `--frame-warp on|off`, `--truekeys on|off`, `--ahead`, `--reach`,
@@ -191,7 +189,7 @@ of F10 sitting on **"calibrating camera..."** while walking with a controller.
   1.9 unless set; higher follows fast turns further and smears more at the edges). They are `frame_warp`,
   `frame_warp_ahead` and `frame_warp_reach` in `settings.ini`.
 - **Frame generation up to 6x** (5x and 6x need a card and driver that offer them).
-- **Whiskey:** the same changes built on [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.1.
+- **Whiskey:** the same changes built on [Whiskey](https://github.com/nerofrizzy/Whiskey) v0.1.2.
 
 **About antivirus warnings:** the setup exe is not code-signed and carries two patched programs packed inside
 that it writes over another program's exe. Machine-learning antivirus engines flag that shape, Microsoft
