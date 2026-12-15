@@ -1,0 +1,98 @@
+diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
+index d8ccca8c6..9c0cec169 100644
+--- a/crates/larp-game/src/settings.rs
++++ b/crates/larp-game/src/settings.rs
+@@ -33,7 +33,7 @@ pub enum Target {
+     /// The driver's low latency mode (`larp_gpu::reflex`): 0 off, 1 on,
+     /// 2 on with boost.
+     Reflex,
+-    /// Experimental NVIDIA Reflex 2 Frame Warp: 0 off (default), 1 on.
++    /// Experimental NVIDIA Reflex 2 Frame Warp: 0 off, 1 on (default).
+     FrameWarp,
+     /// The most Frame Warp turns a frame, in degrees
+     /// (`larp_gpu::framewarp::set_reach`).
+@@ -107,7 +107,7 @@ impl Target {
+             Target::NeuralRenderingScale => Some("100%"),
+             Target::Sharpener => Some("rcas"),
+             Target::Reflex => Some("on"),
+-            Target::FrameWarp => Some("off"),
++            Target::FrameWarp => Some("on"),
+             Target::FrameWarpReach => Some("1.9"),
+             Target::FrameGeneration => Some("off"),
+             Target::FrameGenerator => Some("DLSS where the card has it, else FSR"),
+@@ -582,7 +582,7 @@ pub const SETTINGS: &[Setting] = &[
+         key: "frame_warp",
+         page: Page::Picture,
+         label: "Reflex 2 Frame Warp",
+-        about: "Experimental. Warps the 3D view to your aim. RTX, nvngx_latewarp.dll and an upscaler. Alone or with DLSS FG, not FSR/XeSS FG. Off by default.",
++        about: "Experimental. Warps the 3D view to your aim. RTX, nvngx_latewarp.dll and an upscaler. Alone or with DLSS FG, not FSR/XeSS FG. On by default.",
+         target: Target::FrameWarp,
+         choices: &[c("off", 0.0), c("on", 1.0)],
+         when: When::Now,
+@@ -1030,13 +1030,13 @@ mod tests {
+     fn frame_warp_is_a_live_f10_option_with_its_reach() {
+         let warp = SETTINGS.iter().find(|s| s.key == "frame_warp").unwrap();
+         assert_eq!(warp.page, Page::Picture);
+-        assert_eq!(warp.target.layer_default(), Some("off"));
++        assert_eq!(warp.target.layer_default(), Some("on"));
+         assert_eq!(warp.when, When::Now);
+         assert!(!warp.target.in_block() && !warp.at_launch() && !warp.ini_only());
+         // F10 draws the value at column 34 and two 74-column rows of help.
+         assert!(warp.label.len() < 32 && lines(warp.about, 74) <= 2, "{}", warp.about);
+         assert!(warp.about.starts_with("Experimental"));
+-        for needed in ["RTX", "nvngx_latewarp.dll", "upscaler", "DLSS FG", "not FSR/XeSS", "Off by default"] {
++        for needed in ["RTX", "nvngx_latewarp.dll", "upscaler", "DLSS FG", "not FSR/XeSS", "On by default"] {
+             assert!(warp.about.contains(needed), "{needed}");
+         }
+         let reach = SETTINGS.iter().find(|s| s.key == "frame_warp_reach").unwrap();
+diff --git a/crates/larp-gpu/src/framewarp.rs b/crates/larp-gpu/src/framewarp.rs
+index 373767742..1d6d7b191 100644
+--- a/crates/larp-gpu/src/framewarp.rs
++++ b/crates/larp-gpu/src/framewarp.rs
+@@ -55,7 +55,8 @@ impl Mode {
+ 
+     pub fn parse(s: &str) -> Option<Self> {
+         match s.trim().to_ascii_lowercase().as_str() {
+-            "0" | "off" | "false" | "no" | "disabled" | "default" => Some(Self::Off),
++            "0" | "off" | "false" | "no" | "disabled" => Some(Self::Off),
++            "default" => Some(Self::On),
+             "1" | "on" | "true" | "yes" | "enabled" | "auto" | "nvidia" | "reflex2" | "reflex 2"
+             | "latewarp" | "ngx" => Some(Self::On),
+             _ => None,
+@@ -330,7 +331,9 @@ pub fn active() -> bool {
+ /// Whether `dlssfg::dispatched` should capture depth + camera inputs for Frame Warp.
+ #[inline]
+ pub(crate) fn wants_inputs() -> bool {
+-    active()
++    // On unless set off: where the runtime could not be had (no nvngx_latewarp.dll,
++    // not an RTX card) no inputs are taken for it.
++    active() && !NGX_FAILED.load(Ordering::Relaxed)
+ }
+ 
+ /// Whether Frame Warp should also warp the HUDless frame when DLSS FG / MFG is on.
+@@ -2261,10 +2264,10 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn mode_parser_handles_reflex2_aliases_and_defaults_off() {
++    fn mode_parser_handles_reflex2_aliases_and_defaults_on() {
+         assert_eq!(Mode::parse("off"), Some(Mode::Off));
+         assert_eq!(Mode::parse("0"), Some(Mode::Off));
+-        assert_eq!(Mode::parse("default"), Some(Mode::Off));
++        assert_eq!(Mode::parse("default"), Some(Mode::On));
+         assert_eq!(Mode::parse("on"), Some(Mode::On));
+         assert_eq!(Mode::parse("1"), Some(Mode::On));
+         assert_eq!(Mode::parse("auto"), Some(Mode::On));
+diff --git a/launcher/src/controls.ts b/launcher/src/controls.ts
+index 00f9e4bdf..7dc027926 100644
+--- a/launcher/src/controls.ts
++++ b/launcher/src/controls.ts
+@@ -597,7 +597,7 @@ export const titleSwitchOff: Partial<Record<string, string>> = {
+   first_person: 'off',
+   ray_reconstruction: 'off',
+   neural_rendering: 'off',
+-  frame_warp: 'off',
++  frame_warp: 'on',
+ }
+ 
+ export const automaticSwitchOptions: SegmentedOption[] = [
