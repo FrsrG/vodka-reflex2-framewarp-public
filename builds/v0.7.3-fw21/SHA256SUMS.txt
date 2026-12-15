@@ -1,0 +1,2 @@
+f81f6a9c28302d2223d899fd8bf43966ee71e4a3ebf7175833f25a23b386d35a *vodka-fw.exe
+54d913516eca8c6c2f88c8882a8eab8aa17750ebbd98aa1aebb1924b533e0fab *vodka-v0.7.3-framewarp.patch
