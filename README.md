@@ -8,7 +8,7 @@ From a local checkout in PowerShell, choose a new directory outside the game fol
 .\install-081.ps1 -Destination 'D:\Games\VODKA-081'
 ```
 
-The installer checks the Windows ZIP and executable hashes, uses the release's own runtime installer and checks the NVIDIA signature and hash of Latewarp 310.7. It enables DLSS, Reflex Boost and Frame Warp for title 7952987A. The destination must be new. Existing profiles, mods and saves are never imported automatically.
+The installer checks the Windows ZIP and executable hashes, uses the release's own runtime installer and checks the NVIDIA signature and hash of Latewarp 310.7. It enables DLSS, Reflex Boost and Frame Warp for title 7952987A. The destination must be new. Existing profiles and saves stay in their original folders.
 
 - Optional `-Archive 'D:\Downloads\vodka-win64.zip'` uses a local 0.8.1 archive.
 - Optional `-RuntimeSource 'D:\Games\old-vodka'` seeds matching runtime files from a directory containing vodka.exe. Missing files are downloaded.
