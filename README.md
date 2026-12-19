@@ -13,7 +13,7 @@ The installer checks the Windows ZIP and executable hashes, uses the release's o
 - Optional `-Archive 'D:\Downloads\vodka-win64.zip'` uses a local 0.8.1 archive.
 - Optional `-RuntimeSource 'D:\Games\old-vodka'` seeds matching runtime files from a directory containing vodka.exe. Missing files are downloaded.
 - Launch vodka-launcher.exe inside the new folder and choose your game. Use an RTX GPU and DLSS upscaling. DLSS frame generation is optional. FSR and XeSS frame generation block Frame Warp.
-- Under **F10 → Picture**, check **Reflex 2 Frame Warp**. In the expanded **F9** overlay, turn the camera and look for **NVIDIA Reflex 2 (NGX)** after calibration. Installation checks alone cannot confirm GPU activation.
+- Under **F10 → Graphics → Smoothness and response**, check **Reflex Frame Warp**. In the expanded **F9** overlay, turn the camera and look for **NVIDIA Reflex 2 (NGX)** after calibration. Installation checks alone cannot confirm GPU activation.
 
 ## Legacy setup
 
