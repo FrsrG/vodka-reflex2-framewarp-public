@@ -1,4 +1,23 @@
-# Reflex 2 Frame Warp — VODKA v0.7.3 / v0.7.4 / v0.7.5
+# Reflex 2 Frame Warp for VODKA v0.8.1 on Windows
+
+Use **install-081.ps1** for a fresh portable installation. [VODKA 0.8.1](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1) includes the [Frame Warp implementation](https://github.com/skuza-oss/vodka/blob/v0.8.1/crates/larp-gpu/src/framewarp.rs). The old patched executable and optional 0.7.5 source patches are unnecessary for this setup.
+
+From a local checkout in PowerShell, choose a new directory outside the game folder.
+
+```powershell
+.\install-081.ps1 -Destination 'D:\Games\VODKA-081'
+```
+
+The installer checks the Windows ZIP and executable hashes, uses the release's own runtime installer and checks the NVIDIA signature and hash of Latewarp 310.7. It enables DLSS, Reflex Boost and Frame Warp for title 7952987A. The destination must be new. Existing profiles and saves stay in their original folders.
+
+- Optional `-Archive 'D:\Downloads\vodka-win64.zip'` uses a local 0.8.1 archive.
+- Optional `-RuntimeSource 'D:\Games\old-vodka'` seeds matching runtime files from a directory containing vodka.exe. Missing files are downloaded.
+- Launch vodka-launcher.exe inside the new folder and choose your game. Use an RTX GPU and DLSS upscaling. DLSS frame generation is optional. FSR and XeSS frame generation block Frame Warp.
+- Under **F10 → Graphics → Smoothness and response**, check **Reflex Frame Warp**. Cycle **F9** to the full overlay and pan the camera. After calibration, **Reflex Frame Warp** shows the correction angle, input age and warp GPU time. If you enabled DLSS frame generation, check the multiplier beside the resolution and compare displayed FPS with real FPS.
+
+## Legacy setup
+
+The following upstream notes and `install.ps1` cover older releases. Do not run the legacy patch installer against 0.8.1.
 
 Setup and runtime files for NVIDIA Reflex 2 Frame Warp on VODKA (GTA VI). This repo bundles `nvngx_latewarp.dll` so you don't have to source it yourself, and documents the patched builds from [tomk134/vodka-fw](https://github.com/tomk134/vodka-fw).
 
